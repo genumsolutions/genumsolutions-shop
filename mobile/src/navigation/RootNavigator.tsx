@@ -1,0 +1,247 @@
+// =====================================================================
+// RootNavigator - GENUM Solutions SHOP app navigation tree.
+//
+// Split from genumsolutions-app (2026-12-06): identical to the original
+// navigator minus the control-side routes and the FloatingRemoteButton, which
+// live in genumsolutions-remote. Shop routes are unchanged so this file stays
+// mergeable with the original.
+//
+//   RootStack
+//     ├─ Main   (swipeable pager: Home / Printing / Shop / Menu)
+//     └─ Cart, ProductDetail, Checkout, OrderSuccess, Services, Projects,
+//        Contact, About, Journal, OpenTools, Legal, Account, Admin, Update
+// =====================================================================
+import React from "react";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
+import { HomeScreen } from "../screens/HomeScreen";
+import { ShopScreen } from "../screens/ShopScreen";
+import { CartScreen } from "../screens/CartScreen";
+import { AdminScreen } from "../screens/AdminScreen";
+import { AccountScreen } from "../screens/AccountScreen";
+import { MenuScreen } from "../screens/MenuScreen";
+import { MainTabPager } from "./MainTabPager";
+import { ProductDetailScreen } from "../screens/ProductDetailScreen";
+import { CheckoutScreen } from "../screens/CheckoutScreen";
+import { OrderSuccessScreen } from "../screens/OrderSuccessScreen";
+import { ServicesScreen } from "../screens/ServicesScreen";
+import { ProjectsScreen } from "../screens/ProjectsScreen";
+import { ContactScreen } from "../screens/ContactScreen";
+import { AboutScreen } from "../screens/AboutScreen";
+import { UpdateScreen } from "../screens/UpdateScreen";
+import { JournalScreen } from "../screens/JournalScreen";
+import { PrintingScreen } from "../screens/PrintingScreen";
+import { OpenToolsScreen } from "../screens/OpenToolsScreen";
+import { LegalScreen } from "../screens/LegalScreen";
+import { withErrorBoundary } from "../components/withErrorBoundary";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { useNavigation } from "@react-navigation/native";
+import type { RootStackParamList } from "./types";
+
+// Each screen gets its own error boundary so a crash in one screen shows a
+// friendly fallback instead of killing the whole app. Defined at module scope
+// so component identity is stable across renders.
+const MainTabsSafe = withErrorBoundary(MainTabs, "Main");
+const HomeScreenSafe = withErrorBoundary(HomeScreen, "Home");
+const ShopScreenSafe = withErrorBoundary(ShopScreen, "Shop");
+const CartScreenSafe = withErrorBoundary(CartScreen, "Cart");
+const MenuScreenSafe = withErrorBoundary(MenuScreen, "Menu");
+const AccountScreenSafe = withErrorBoundary(AccountScreen, "Account");
+const ProductDetailScreenSafe = withErrorBoundary(
+  ProductDetailScreen,
+  "ProductDetail",
+);
+const CheckoutScreenSafe = withErrorBoundary(CheckoutScreen, "Checkout");
+const OrderSuccessScreenSafe = withErrorBoundary(
+  OrderSuccessScreen,
+  "OrderSuccess",
+);
+const ServicesScreenSafe = withErrorBoundary(ServicesScreen, "Services");
+const ProjectsScreenSafe = withErrorBoundary(ProjectsScreen, "Projects");
+const ContactScreenSafe = withErrorBoundary(ContactScreen, "Contact");
+const AboutScreenSafe = withErrorBoundary(AboutScreen, "About");
+const AdminScreenSafe = withErrorBoundary(AdminScreen, "Admin");
+const JournalScreenSafe = withErrorBoundary(JournalScreen, "Journal");
+const PrintingScreenSafe = withErrorBoundary(PrintingScreen, "Printing");
+const OpenToolsScreenSafe = withErrorBoundary(OpenToolsScreen, "OpenTools");
+const LegalScreenSafe = withErrorBoundary(LegalScreen, "Legal");
+
+// Wrapper to adapt UpdateScreen (modal with visible/onClose) to navigation screen
+function UpdateScreenWrapper() {
+  const navigation = useNavigation<any>();
+  return <UpdateScreen visible onClose={() => navigation.goBack()} />;
+}
+const UpdateScreenSafe = withErrorBoundary(UpdateScreenWrapper, "Update");
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+function MainTabs() {
+  return (
+    <MainTabPager
+      screens={{
+        Home: HomeScreenSafe,
+        Printing: PrintingScreenSafe,
+        Shop: ShopScreenSafe,
+        Menu: MenuScreenSafe,
+      }}
+    />
+  );
+}
+
+export function RootNavigator() {
+  return (
+    <ErrorBoundary label="App">
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#ffffff" },
+        }}
+      >
+        <Stack.Screen name="Main" component={MainTabsSafe} />
+        <Stack.Screen
+          name="Cart"
+          component={CartScreenSafe}
+          options={{ title: "Cart" }}
+        />
+        <Stack.Screen
+          name="Account"
+          component={AccountScreenSafe}
+          options={{
+            headerShown: true,
+            title: "My Account",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="ProductDetail"
+          component={ProductDetailScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Product",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Checkout"
+          component={CheckoutScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Checkout",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="OrderSuccess"
+          component={OrderSuccessScreenSafe}
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
+          name="Services"
+          component={ServicesScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Services",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Projects"
+          component={ProjectsScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Projects",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Contact"
+          component={ContactScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Contact",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="About"
+          component={AboutScreenSafe}
+          options={{
+            headerShown: true,
+            title: "About",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Admin"
+          component={AdminScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Admin",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Update"
+          component={UpdateScreenSafe}
+          options={{
+            headerShown: true,
+            title: "App Update",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Journal"
+          component={JournalScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Journal",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Printing"
+          component={PrintingScreenSafe}
+          options={{
+            headerShown: true,
+            title: "3D Printing",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="OpenTools"
+          component={OpenToolsScreenSafe}
+          options={{
+            headerShown: true,
+            title: "Open Tools",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="Legal"
+          component={LegalScreenSafe}
+          options={({ route }) => ({
+            headerShown: true,
+            title:
+              route.params.doc === "privacy"
+                ? "Privacy Policy"
+                : "Terms of Service",
+            headerTintColor: "#1e3a8a",
+            headerBackTitle: "Back",
+          })}
+        />
+      </Stack.Navigator>
+    </ErrorBoundary>
+  );
+}
