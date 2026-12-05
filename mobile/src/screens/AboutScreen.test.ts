@@ -155,11 +155,14 @@ describe("AboutScreen computeLiveStats — parity with website /about liveCounts
 
 // =====================================================================
 // Cross-link CTAs — the website /about shop-links row.
+//
+// Split (2026-12-06): the fourth link ("Open tools" → Control Panel) moved to
+// genumsolutions-remote, so this app mirrors the three storefront links.
 // =====================================================================
-describe("AboutScreen cross-link CTAs — same four links as website /about", () => {
-  const LABELS = ["Shop components", "3D products", "Projects", "Open tools"];
+describe("AboutScreen cross-link CTAs — the storefront links from /about", () => {
+  const LABELS = ["Shop components", "3D products", "Projects"];
 
-  it("offers all four destinations in the website's order", () => {
+  it("offers all three destinations in the website's order", () => {
     let previous = -1;
     for (const label of LABELS) {
       const index = src.indexOf(`label: "${label}"`);
@@ -174,12 +177,16 @@ describe("AboutScreen cross-link CTAs — same four links as website /about", ()
     expect(src).toContain('navigation.navigate("Main", { screen: link.tab })');
   });
 
-  it("PUSHES Projects and Open tools — neither is a bottom tab", () => {
-    // The regression this guards: typing all four as `Main` tab screens
-    // compiles against a locally invented param type and then throws at
+  it("PUSHES Projects — it is not a bottom tab", () => {
+    // The regression this guards: typing a stack destination as a `Main` tab
+    // screen compiles against a locally invented param type and then throws at
     // runtime, because MainTabParamList is Home/Printing/Shop/Menu only.
+    //
+    // Split (2026-12-06): the row used to offer "Open tools" too, which pushed
+    // the Control Panel route. That route lives in genumsolutions-remote, so
+    // the shop row set no longer carries it.
     expect(src).toContain('{ label: "Projects", route: "Projects" }');
-    expect(src).toContain('{ label: "Open tools", route: "Tools" }');
+    expect(src).not.toContain('route: "Tools"');
     expect(src).toContain("navigation.push(link.route)");
   });
 

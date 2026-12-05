@@ -39,7 +39,6 @@ import {
 } from "../services/orderService";
 import { logger } from "../services/logger";
 import { subscribeToNewsletter } from "../services/newsletterService";
-import DeviceGarageCard from "../components/tools/DeviceGarageCard";
 import { galleryImages, type Order, type Product } from "../types";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -485,13 +484,8 @@ export function AccountScreen() {
             </View>
           )}
 
-        {/* My garage — every car this account owns, named by the user.
-            Placed above orders because a device is a more likely reason to
-            open Account than a past order, and it shares the same identity
-            source (device_registry) the Tools screen registers against. */}
-        <View className="mt-5">
-          <DeviceGarageCard userId={user?.id ?? null} />
-        </View>
+        {/* Split (2026-12-06): the device garage (cars owned by this account)
+            is control-side and now lives in genumsolutions-remote. */}
 
         {/* Your orders — status pill + provider + total + line items */}
         <View className="mt-5 rounded-2xl border border-line bg-card p-4">
