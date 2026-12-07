@@ -1,3 +1,35 @@
+
+describe("checkForUpdate (version source of truth)", () => {
+  it("compares against the native build, not a copied constant", async () => {
+    const manifest = {
+      version: "5.2.1",
+      version_code: 105,
+      apkUrl: "https://x/genum-solutions-shop-5.2.1.apk",
+      sizeLabel: "37.7 MB",
+    };
+    const result = await checkForUpdate(
+      async () => ({ ok: true, json: async () => manifest }) as unknown as Response,
+      "https://x/release-shop.json",
+    );
+    expect(result.status).toBe("update-available");
+    expect(result.latestVersion).toBe("5.2.1");
+  });
+
+  it("does not offer an update when native version and manifest match", async () => {
+    const manifest = {
+      version: "3.2.3",
+      version_code: 56,
+      apkUrl: "https://x/genum-solutions-shop-3.2.3.apk",
+      sizeLabel: "1 MB",
+    };
+    const result = await checkForUpdate(
+      async () => ({ ok: true, json: async () => manifest }) as unknown as Response,
+      "https://x/release.json",
+    );
+    expect(result.status).toBe("up-to-date");
+  });
+});
+
 // updateService.test.ts — R-20a regression tests for the APK updater.
 //
 // The original bug (owner: "the app is showing the old version even when
@@ -70,6 +102,7 @@ import * as FileSystem from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import {
   cacheFileNameFor,
+  checkForUpdate,
   compareVersions,
   downloadAndInstall,
 } from "./updateService";
