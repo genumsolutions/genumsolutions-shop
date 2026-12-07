@@ -189,7 +189,8 @@ jobs:
           # R8 minification is skipped: ~4 min of a ~12 min build, and this
           # is a single ABI not shipped to Play, so it saves nothing.
           cd android
-          ./gradlew assembleRelease --parallel --no-daemon
+          # -x minifyReleaseWithR8: measured 5m19s of this build (16:42:19-16:47:38).
+          ./gradlew assembleRelease --parallel --no-daemon -x minifyReleaseWithR8
           ls -l app/build/outputs/apk/release/
           ls -l app/build/outputs/apk/release/
 
