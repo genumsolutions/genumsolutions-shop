@@ -109,17 +109,27 @@ Only the **anon key** reaches the app bundle. The service-role key stays out of 
 
 ---
 
-## Google sign-in setup (one-time)
+## Google sign-in setup (one-time, MANUAL)
 
-1. In the Supabase dashboard, enable the Google provider
-   (Authentication → Providers → Google) with an OAuth client from
-   https://console.cloud.google.com/apis/credentials.
-2. Add `genumsolutions://auth` to Supabase → Authentication → URL Configuration →
-   **Redirect URLs** (matches `scheme` in `app.json`). The Android OAuth client's SHA-1
-   fingerprint must match the release signing keystore.
+This app is its **own** Android application (`com.genumsolutions.shop`), so it cannot
+reuse the Android OAuth client created for `com.genumsolutions.app`. Create a client
+per app:
+
+1. In Google Cloud → APIs & Services → Credentials → **Create credentials → OAuth
+   client ID → Android**, set **Package name** to `com.genumsolutions.shop`, and enter
+   the release keystore's **SHA-1** (from `keystores/`, via
+   `keytool -list -v -keystore <file>.jks -alias <alias>`).
+2. In the Supabase dashboard, enable the Google provider
+   (Authentication → Providers → Google) with the **Web** OAuth client; add
+   `genumsolutions://auth` to Authentication → URL Configuration → **Redirect URLs**
+   (matches `scheme` in `app.json`).
+3. Set the GitHub Actions secrets used by the release build:
+   `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and
+   `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` (the new Android client's id).
 
 Google Sign-In is native (`@react-native-google-signin/google-signin`), not routed
-through any WebView.
+through any WebView. The same steps apply to `genumsolutions-remote` with package
+`com.genumsolutions.remote`, using that repo's keystore and secrets.
 
 ---
 

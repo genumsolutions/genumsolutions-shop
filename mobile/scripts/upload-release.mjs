@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSupabaseEnv } from "./supabase-env.mjs";
+import { verifyApkIdentity } from "./apk-identity.mjs";
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -180,6 +181,16 @@ async function main() {
   }
   if (!existsSync(apkPath)) throw new Error(`APK not found: ${apkPath}`);
 
+  // Never publish a file that is not this app (the remote incident: the
+  // original com.genumsolutions.app APK was uploaded under a remote filename).
+  verifyApkIdentity(apkPath, {
+    packageName: expo.android?.package,
+    versionName: VERSION,
+  });
+  console.log(
+    `APK identity verified: ${expo.android?.package} v${VERSION} (build ${VERSION_CODE})`,
+  );
+
   await ensureBucket(url, serviceKey);
 
   const body = readFileSync(apkPath);
@@ -245,6 +256,7 @@ async function main() {
     {
       version: VERSION,
       version_code: VERSION_CODE,
+      package: expo.android?.package,
       apkUrl: versionedUrl,
       latestApkUrl: publicUrl,
       size_mb: actualSizeMb,
