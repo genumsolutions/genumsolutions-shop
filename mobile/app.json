@@ -119,6 +119,11 @@
       "expo-status-bar"
     ],
     "owner": "genumsolutions",
+    "extra": {
+      "eas": {
+        "projectId": "b4a5e721-1c9d-4e8f-a2b3-7f6e8d9c0a1b"
+      }
+    },
     "updates": {
       "url": "https://u.expo.dev/genumsolutions-shop",
       "fallbackToCacheTimeout": 0
