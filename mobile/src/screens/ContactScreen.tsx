@@ -24,6 +24,7 @@ import { sendContactInquiry } from "../services/orderService";
 import { logger } from "../services/logger";
 import { SocialsRow } from "../components/SocialsRow";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Main">;
 
@@ -256,13 +257,14 @@ function Row({
   value: string;
   onPress: () => void;
 }) {
+  const accent = useAccentColor();
   return (
     <Pressable
       onPress={onPress}
       className="flex-row items-start rounded-2xl border border-line bg-card p-4 active:opacity-70"
     >
       <View className="h-10 w-10 items-center justify-center rounded-full bg-navy-light">
-        <Feather name={icon} size={18} color="#1e3a8a" />
+        <Feather name={icon} size={18} color={accent} />
       </View>
       <View className="ml-3 min-w-0 flex-1">
         <Text className="text-xs font-bold uppercase tracking-wide text-border">

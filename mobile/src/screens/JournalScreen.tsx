@@ -19,8 +19,10 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LOCAL_JOURNAL_POSTS, type JournalPost } from "../config/journal";
 import { getJournalPosts } from "../services/journalService";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 export function JournalScreen() {
+  const accent = useAccentColor();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Journal">>();
   const [posts, setPosts] = useState<JournalPost[]>(LOCAL_JOURNAL_POSTS);
@@ -63,7 +65,7 @@ export function JournalScreen() {
 
       {loading ? (
         <View className="items-center py-12">
-          <ActivityIndicator size="large" color="#1e3a8a" />
+          <ActivityIndicator size="large" color={accent} />
         </View>
       ) : (
         <View className="px-5 py-8 gap-4">
@@ -91,7 +93,7 @@ export function JournalScreen() {
                 <Text className="text-sm font-bold text-navy underline">
                   Get in touch about this
                 </Text>
-                <Feather name="external-link" size={12} color="#1e3a8a" />
+                <Feather name="external-link" size={12} color={accent} />
               </Pressable>
             </View>
           ))}

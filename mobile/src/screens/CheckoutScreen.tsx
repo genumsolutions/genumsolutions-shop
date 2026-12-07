@@ -33,6 +33,7 @@ import {
   lineIssue,
 } from "../lib/cartAvailability";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Checkout">;
 type Route = RouteProp<RootStackParamList, "Checkout">;
@@ -46,6 +47,7 @@ const PROVIDERS: [Provider, string, string][] = [
 ];
 
 export function CheckoutScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const { user, isSignedIn, setAuthSheetOpen, setCart } = useApp();
@@ -220,7 +222,7 @@ export function CheckoutScreen() {
       }
 
       await WebBrowser.openBrowserAsync(gatewayUrl, {
-        toolbarColor: "#1e3a8a",
+        toolbarColor: accent,
         enableBarCollapsing: true,
       });
 
@@ -262,7 +264,7 @@ export function CheckoutScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator size="large" color="#1e3a8a" />
+        <ActivityIndicator size="large" color={accent} />
       </View>
     );
   }

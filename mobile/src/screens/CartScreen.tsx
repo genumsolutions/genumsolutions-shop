@@ -29,6 +29,7 @@ import { useApp } from "../context/AppContext";
 import { trackHabit } from "../services/collectionService";
 import type { Product } from "../types";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 // U-44 (2026-09-26): Cart is a RootStack screen now (pushed from the header
 // bag icon), not a Main tab — so its nav prop is the stack navigator.
@@ -43,6 +44,7 @@ type CartEntry = {
 };
 
 export function CartScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { setCart } = useApp();
@@ -133,7 +135,7 @@ export function CartScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator size="large" color="#1e3a8a" />
+        <ActivityIndicator size="large" color={accent} />
       </View>
     );
   }
@@ -157,7 +159,7 @@ export function CartScreen() {
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Feather name="arrow-left" size={18} color="#1e3a8a" />
+            <Feather name="arrow-left" size={18} color={accent} />
           </Pressable>
           <Text className="flex-1 text-right font-display text-lg font-bold text-ink">
             Your build list
@@ -265,7 +267,7 @@ export function CartScreen() {
                         className="h-8 w-8 items-center justify-center rounded-lg border border-line"
                         accessibilityLabel={`Reduce ${item.product.name} quantity`}
                       >
-                        <Feather name="minus" size={13} color="#1e3a8a" />
+                        <Feather name="minus" size={13} color={accent} />
                       </Pressable>
                       <Text
                         accessibilityLiveRegion="polite"
@@ -284,7 +286,7 @@ export function CartScreen() {
                           disabled: maxed || issue !== null,
                         }}
                       >
-                        <Feather name="plus" size={13} color="#1e3a8a" />
+                        <Feather name="plus" size={13} color={accent} />
                       </Pressable>
                     </View>
                     <Text

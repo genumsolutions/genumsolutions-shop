@@ -11,6 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import { getProducts } from "../services/productService";
 import { getProjectCategories } from "../services/projectCategoryService";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "About">;
 
@@ -97,6 +98,7 @@ function computeLiveStats(
 }
 
 export function AboutScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const [liveStats, setLiveStats] = useState<LiveStat[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
@@ -262,7 +264,7 @@ export function AboutScreen() {
         <View className="mt-3 space-y-3">
           <View className="flex-row items-start rounded-2xl border border-line bg-card p-4">
             <View className="shrink-0">
-              <Feather name="shopping-bag" size={18} color="#1e3a8a" />
+              <Feather name="shopping-bag" size={18} color={accent} />
             </View>
             <View className="ml-3 min-w-0 flex-1">
               {/* No numberOfLines: the website renders these four as ArticleCard
@@ -281,7 +283,7 @@ export function AboutScreen() {
           </View>
           <View className="flex-row items-start rounded-2xl border border-line bg-card p-4">
             <View className="shrink-0">
-              <Feather name="layers" size={18} color="#1e3a8a" />
+              <Feather name="layers" size={18} color={accent} />
             </View>
             <View className="ml-3 min-w-0 flex-1">
               {/* No numberOfLines: the website renders these four as ArticleCard
@@ -300,7 +302,7 @@ export function AboutScreen() {
           </View>
           <View className="flex-row items-start rounded-2xl border border-line bg-card p-4">
             <View className="shrink-0">
-              <Feather name="bar-chart" size={18} color="#1e3a8a" />
+              <Feather name="bar-chart" size={18} color={accent} />
             </View>
             <View className="ml-3 min-w-0 flex-1">
               {/* No numberOfLines: the website renders these four as ArticleCard
@@ -319,7 +321,7 @@ export function AboutScreen() {
           </View>
           <View className="flex-row items-start rounded-2xl border border-line bg-card p-4">
             <View className="shrink-0">
-              <Feather name="tool" size={18} color="#1e3a8a" />
+              <Feather name="tool" size={18} color={accent} />
             </View>
             <View className="ml-3 min-w-0 flex-1">
               {/* No numberOfLines: the website renders these four as ArticleCard

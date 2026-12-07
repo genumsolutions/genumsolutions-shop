@@ -28,6 +28,7 @@ import {
   trainingPrograms as fallbackPrograms,
 } from "../config/programs";
 import type { Service } from "../types";
+import { useAccentColor } from "../theme/accent";
 
 // The academy's seven lab tracks — the same list the website's /services
 // #academy section shows (it used to be a separate /academy page there).
@@ -44,6 +45,7 @@ const LEARNING_STREAMS = [
 type Nav = NativeStackNavigationProp<RootStackParamList, "Services">;
 
 export function ServicesScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
@@ -113,7 +115,7 @@ export function ServicesScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator size="large" color="#1e3a8a" />
+        <ActivityIndicator size="large" color={accent} />
       </View>
     );
   }

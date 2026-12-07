@@ -37,6 +37,7 @@ import { withErrorBoundary } from "../components/withErrorBoundary";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useNavigation } from "@react-navigation/native";
 import type { RootStackParamList } from "./types";
+import { useAccentColor } from "../theme/accent";
 
 // Each screen gets its own error boundary so a crash in one screen shows a
 // friendly fallback instead of killing the whole app. Defined at module scope
@@ -89,6 +90,7 @@ function MainTabs() {
 }
 
 export function RootNavigator() {
+  const accent = useAccentColor();
   return (
     <ErrorBoundary label="App">
       <Stack.Navigator
@@ -109,7 +111,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "My Account",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -119,7 +121,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Product",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -129,7 +131,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Checkout",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -144,7 +146,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Services",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -154,7 +156,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Projects",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -164,7 +166,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Contact",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -174,7 +176,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "About",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -184,7 +186,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Admin",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -194,7 +196,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "App Update",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -204,7 +206,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Journal",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -214,7 +216,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "3D Printing",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -224,7 +226,7 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Open Tools",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           }}
         />
@@ -237,7 +239,7 @@ export function RootNavigator() {
               route.params.doc === "privacy"
                 ? "Privacy Policy"
                 : "Terms of Service",
-            headerTintColor: "#1e3a8a",
+            headerTintColor: accent,
             headerBackTitle: "Back",
           })}
         />

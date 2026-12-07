@@ -55,6 +55,7 @@ import { CategoryDropdown } from "../components/CategoryDropdown";
 import { ProductCard } from "../components/ProductCard";
 import { PagePager } from "../components/PagePager";
 import type { Product } from "../types";
+import { useAccentColor } from "../theme/accent";
 
 // U-44: 3D Products store pagination — 20 per page (owner decision, matches
 // the website's ModelsCatalog on /3d-printing).
@@ -120,6 +121,7 @@ const modelSites = [
 ];
 
 export function PrintingScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
 
   // A6: live 3D Models from the shared products table (same rows the
@@ -467,7 +469,7 @@ export function PrintingScreen() {
           <Feather
             name={inStock ? "check-square" : "square"}
             size={16}
-            color={inStock ? "#1e3a8a" : "#94a3b8"}
+            color={inStock ? accent : "#94a3b8"}
           />
           <Text className="ml-2 text-sm text-ink">In stock only</Text>
         </Pressable>
@@ -476,7 +478,7 @@ export function PrintingScreen() {
       {/* Store grid — 2 per row, same ProductCard as every other catalog */}
       {loading ? (
         <View className="items-center py-10">
-          <ActivityIndicator size="large" color="#1e3a8a" />
+          <ActivityIndicator size="large" color={accent} />
         </View>
       ) : (
         <View className="mt-4 px-5">
@@ -732,7 +734,7 @@ export function PrintingScreen() {
             <Feather
               name={estimateInput.design ? "check-square" : "square"}
               size={16}
-              color={estimateInput.design ? "#1e3a8a" : "#94a3b8"}
+              color={estimateInput.design ? accent : "#94a3b8"}
             />
             <Text className="ml-2 text-sm text-ink">I need design help</Text>
           </Pressable>
@@ -1111,7 +1113,7 @@ export function PrintingScreen() {
             >
               <View className="flex-row items-center justify-between">
                 <View className="h-9 w-9 items-center justify-center rounded-full bg-navy-light">
-                  <Feather name="globe" size={16} color="#1e3a8a" />
+                  <Feather name="globe" size={16} color={accent} />
                 </View>
                 <Feather name="external-link" size={18} color="#94a3b8" />
               </View>
@@ -1143,7 +1145,7 @@ export function PrintingScreen() {
           <Text className="text-sm font-bold text-ink">
             Request a print review
           </Text>
-          <Feather name="arrow-up-right" size={14} color="#1e3a8a" />
+          <Feather name="arrow-up-right" size={14} color={accent} />
         </Pressable>
       </View>
     </ScrollView>

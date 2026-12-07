@@ -31,6 +31,7 @@ import { ProductCard } from "../components/ProductCard";
 import { PrintPromoSticker } from "../components/PrintPromoSticker";
 import { getPrintContent, type PrintPromotion } from "../services/printService";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Main">;
 
@@ -46,6 +47,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList, "Main">;
 // viewport every render below.
 
 export function HomeScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   // U-90: reactive viewport — see the U-47v5 note above.
   const { width } = useViewport();
@@ -182,7 +184,7 @@ export function HomeScreen() {
           paint window before the earliest band lands. */}
       {!servicesReady && !featuredReady && !programsReady && (
         <View className="items-center py-16">
-          <ActivityIndicator size="large" color="#1e3a8a" />
+          <ActivityIndicator size="large" color={accent} />
         </View>
       )}
       {
@@ -192,7 +194,7 @@ export function HomeScreen() {
               so one slow fetch can never blank the whole screen again. */}
           {!servicesReady && (
             <View className="items-center py-6">
-              <ActivityIndicator size="small" color="#1e3a8a" />
+              <ActivityIndicator size="small" color={accent} />
             </View>
           )}
           {/* Services */}

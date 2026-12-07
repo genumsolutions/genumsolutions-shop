@@ -40,6 +40,7 @@ import type { ComponentProps } from "react";
 import { useApp } from "../context/AppContext";
 import { BrandHeader } from "../components/BrandHeader";
 import type { MainTabParamList, RootStackParamList } from "./types";
+import { useAccentColor } from "../theme/accent";
 
 type TabKey = keyof MainTabParamList;
 
@@ -77,6 +78,7 @@ type MainTabPagerProps = {
 };
 
 export function MainTabPager({ screens }: MainTabPagerProps) {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const route = useRoute<MainRoute>();
   const insets = useSafeAreaInsets();
@@ -191,7 +193,7 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
       >
         {TAB_ORDER.map((key) => {
           const active = key === page;
-          const color = active ? "#1e3a8a" : "#64748b";
+          const color = active ? accent : "#64748b";
           return (
             <Pressable
               key={key}

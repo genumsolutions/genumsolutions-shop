@@ -31,8 +31,10 @@ import { ShopSkeletonGrid } from "../components/SkeletonCard";
 import { ProductCard } from "../components/ProductCard";
 import { applyComponentsScope } from "../services/productService";
 import type { Product } from "../types";
+import { useAccentColor } from "../theme/accent";
 
 export function ShopScreen() {
+  const accent = useAccentColor();
   const [products, setProducts] = useState<Product[]>([]);
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -201,7 +203,7 @@ export function ShopScreen() {
           <Feather
             name={inStock ? "check-square" : "square"}
             size={16}
-            color={inStock ? "#1e3a8a" : "#94a3b8"}
+            color={inStock ? accent : "#94a3b8"}
           />
           <Text className="ml-2 text-sm text-ink">In stock only</Text>
         </Pressable>

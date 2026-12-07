@@ -48,11 +48,13 @@ import { trackHabit } from "../services/collectionService";
 import { galleryImages, type Product } from "../types";
 import { getProductMedia } from "../lib/productMedia";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "ProductDetail">;
 type Route = RouteProp<RootStackParamList, "ProductDetail">;
 
 export function ProductDetailScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
   const insets = useSafeAreaInsets();
@@ -158,7 +160,7 @@ export function ProductDetailScreen() {
   if (loading || !product) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator size="large" color="#1e3a8a" />
+        <ActivityIndicator size="large" color={accent} />
       </View>
     );
   }
@@ -469,7 +471,7 @@ export function ProductDetailScreen() {
                             accessibilityLabel={`Decrease ${line.name} quantity`}
                             className="h-9 w-9 items-center justify-center rounded-full"
                           >
-                            <Feather name="minus" size={14} color="#1e3a8a" />
+                            <Feather name="minus" size={14} color={accent} />
                           </Pressable>
                           <Text className="min-w-8 text-center text-xs font-bold text-ink">
                             {line.quantity}
@@ -488,7 +490,7 @@ export function ProductDetailScreen() {
                             accessibilityLabel={`Increase ${line.name} quantity`}
                             className="h-9 w-9 items-center justify-center rounded-full"
                           >
-                            <Feather name="plus" size={14} color="#1e3a8a" />
+                            <Feather name="plus" size={14} color={accent} />
                           </Pressable>
                         </View>
                         <Text className="text-sm font-bold text-ink">
@@ -810,7 +812,7 @@ export function ProductDetailScreen() {
                 accessibilityLabel="Decrease quantity"
                 className="h-11 w-11 items-center justify-center rounded-full"
               >
-                <Feather name="minus" size={16} color="#1e3a8a" />
+                <Feather name="minus" size={16} color={accent} />
               </Pressable>
               <Text className="min-w-8 text-center text-sm font-bold text-ink">
                 {qty}
@@ -823,7 +825,7 @@ export function ProductDetailScreen() {
                 accessibilityLabel="Increase quantity"
                 className="h-11 w-11 items-center justify-center rounded-full"
               >
-                <Feather name="plus" size={16} color="#1e3a8a" />
+                <Feather name="plus" size={16} color={accent} />
               </Pressable>
             </View>
           )}
@@ -895,6 +897,7 @@ function Info({ label, value }: { label: string; value: string }) {
 }
 
 function LinkRow({ label, url }: { label: string; url: string }) {
+  const accent = useAccentColor();
   return (
     <Pressable
       onPress={() => void Linking.openURL(url)}
@@ -902,7 +905,7 @@ function LinkRow({ label, url }: { label: string; url: string }) {
       accessibilityRole="link"
     >
       <Text className="text-sm font-bold text-navy">{label}</Text>
-      <Feather name="external-link" size={13} color="#1e3a8a" />
+      <Feather name="external-link" size={13} color={accent} />
     </Pressable>
   );
 }

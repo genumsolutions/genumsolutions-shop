@@ -26,12 +26,14 @@ import { PagePager } from "../components/PagePager";
 import { ProductCard } from "../components/ProductCard";
 import { type Product } from "../types";
 import type { RootStackParamList } from "../navigation/types";
+import { useAccentColor } from "../theme/accent";
 
 type Nav = NativeStackNavigationProp<RootStackParamList, "Projects">;
 
 type CategoryEntry = { id: string; name: string };
 
 export function ProjectsScreen() {
+  const accent = useAccentColor();
   const navigation = useNavigation<Nav>();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryEntry[]>([]);
@@ -118,7 +120,7 @@ export function ProjectsScreen() {
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <ActivityIndicator size="large" color="#1e3a8a" />
+        <ActivityIndicator size="large" color={accent} />
       </View>
     );
   }

@@ -40,6 +40,7 @@ import {
 import { logger } from "../services/logger";
 import { subscribeToNewsletter } from "../services/newsletterService";
 import { galleryImages, type Order, type Product } from "../types";
+import { useAccentColor } from "../theme/accent";
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800",
@@ -70,6 +71,7 @@ function formatNPR(amount: number): string {
 }
 
 export function AccountScreen() {
+  const accent = useAccentColor();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
@@ -373,7 +375,7 @@ export function AccountScreen() {
           </View>
           {collectionLoading ? (
             <View className="mt-4 items-center py-4">
-              <ActivityIndicator color="#1e3a8a" />
+              <ActivityIndicator color={accent} />
             </View>
           ) : collection.length === 0 ? (
             <Text className="mt-3 text-sm text-muted">
@@ -494,7 +496,7 @@ export function AccountScreen() {
           </Text>
           {ordersLoading ? (
             <View className="mt-4 items-center py-4">
-              <ActivityIndicator color="#1e3a8a" />
+              <ActivityIndicator color={accent} />
             </View>
           ) : orders.length === 0 ? (
             <Text className="mt-3 text-sm text-muted">
@@ -713,7 +715,7 @@ export function AccountScreen() {
           </Text>
           {messagesLoading ? (
             <View className="mt-4 items-center py-4">
-              <ActivityIndicator color="#1e3a8a" />
+              <ActivityIndicator color={accent} />
             </View>
           ) : messages.length === 0 ? (
             <Text className="mt-3 text-sm text-muted">
