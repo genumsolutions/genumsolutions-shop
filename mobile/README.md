@@ -142,16 +142,32 @@ through any WebView. The same steps apply to `genumsolutions-remote` with packag
 
 ## Release & update channels
 
-Bump together on every release so installs update over-the-top:
+Two channels can ship a change — pick one. **Do not bump the version for a JS-only fix.**
+
+- **JS / assets only** — push `main`. `.github/workflows/ota-only.yml` publishes a
+  same-version `eas update` bundle to channel `production` in a few minutes and devices on
+  the same version pick it up on the next launch. No APK, no version bump.
+  (The app calls `Updates.checkForUpdateAsync()` itself on launch — `checkAutomatically`
+  is `NEVER` — so the bundle arrives through `checkForAnyUpdate`, not automatically.)
+- **Native change** (`app.json`, plugins, dependencies, permissions, keystore, Gradle) —
+  bump, push, and `.github/workflows/release.yml` builds, verifies the APK identity and
+  publishes the manifest. `release.yml` only runs when a native file changed, and it
+  refuses a push that touches none.
+
+Where the version lives:
 
 - `version` + `android.versionCode` in `app.json` (single source of truth)
-- `APP_VERSION` in `src/config/site.ts`
 - `package.json` `version` + lock (via `node scripts/bump-version.mjs <ver> <code>`)
-- checked-in `android/app/build.gradle` `versionName` + `versionCode` (kept in sync by the same script)
+- `src/config/site.ts` derives `APP_VERSION` from `app.json` at runtime — never edit it by
+  hand (a stale copy there once made the app offer an update the device already had).
+- `android/` is **not checked in** — Expo prebuild generates it in CI — so there is no
+  `build.gradle` in the repo to keep in sync.
 
-The website's bundled fallback (`genumsolutions-website/lib/company.ts` → `androidApp`) is
-**NOT** bumped in advance — the `/app` page reads the LIVE `release.json` manifest. After an
-APK upload, sync the fallback: `(genumsolutions-website) node scripts/sync-app-fallback.mjs`.
+Shop and remote always share a version and versionCode so they stay merge-friendly.
+
+The website's `/app` reads the live `release-*.json` manifest, so it follows a publish on
+its own; the bundled fallbacks in `genumsolutions-website/lib/company.ts` only matter when
+that fetch fails.
 
 Build notes:
 
