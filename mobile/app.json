@@ -3,7 +3,7 @@
     "name": "GENUM Solutions Shop",
     "slug": "genum-solutions-shop",
     "scheme": "genumsolutionsshop",
-    "version": "5.2.5",
+    "version": "5.2.6",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.genumsolutions.shop",
-      "versionCode": 109,
+      "versionCode": 110,
       "permissions": [
         "INTERNET",
         "REQUEST_INSTALL_PACKAGES"
@@ -115,15 +115,18 @@
       ],
       "expo-status-bar"
     ],
-    "owner": "genumsolutions",
+    "owner": "genumsolutionss-team",
     "extra": {
       "eas": {
-        "projectId": "b4a5e721-1c9d-4e8f-a2b3-7f6e8d9c0a1b"
+        "projectId": "e7bcb5d0-76b1-4520-baff-7d45fba5a7cd"
       }
     },
     "updates": {
-      "url": "https://u.expo.dev/genumsolutions-shop",
-      "fallbackToCacheTimeout": 0
+      "url": "https://u.expo.dev/e7bcb5d0-76b1-4520-baff-7d45fba5a7cd",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "runtimeVersion": {
       "policy": "appVersion"
