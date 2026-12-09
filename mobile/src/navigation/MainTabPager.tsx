@@ -33,8 +33,7 @@ import {
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import PagerView from "react-native-pager-view";
-import type { PagerViewOnPageSelectedEvent } from "react-native-pager-view";
+import type { PlatformOSType } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { useApp } from "../context/AppContext";
@@ -42,12 +41,28 @@ import { BrandHeader } from "../components/BrandHeader";
 import type { MainTabParamList, RootStackParamList } from "./types";
 import { useAccentColor } from "../theme/accent";
 
+// Web-preview safety: react-native-pager-view ships a native-codegen
+// module whose web bundle path currently throws
+// `TypeError: (0 , t.codegenNativeCommands) is not a function` in this
+// workspace export. Until that is resolved upstream/at build time, keep the
+// pager import off web so web preview/x-base can mount and render. Native
+// builds still use the real pager via the dynamic import below.
+let PagerView: React.ComponentType<any> | null = null;
+let PagerViewOnPageSelectedEvent: any = null;
+
+if (Platform.OS !== "web") {
+  const RNVWPager = require("react-native-pager-view");
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  PagerView = RNVWPager.default;
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  PagerViewOnPageSelectedEvent = RNVWPager.PagerViewOnPageSelectedEvent;
+}
+
 type TabKey = keyof MainTabParamList;
 
 // U-44 (2026-09-26, owner): 4-tab bottom nav — Cart is NOT a tab anymore
 // (the BrandHeader bag icon, top right, is the cart entry point). Cart lives in
 // the stack below Main.
-//
 // CORRECTION: this comment used to say the Cart screen "stays mounted in the
 // pager" so that `navigate('Main', { screen: 'Cart' })` call sites kept working.
 // There are ZERO such call sites left in src, and Cart is not in TAB_ORDER
@@ -69,7 +84,6 @@ const TAB_ICONS: Record<TabKey, IconName> = {
   Shop: "grid",
   Menu: "menu",
 };
-
 type Nav = NativeStackNavigationProp<RootStackParamList, "Main">;
 type MainRoute = RouteProp<RootStackParamList, "Main">;
 
@@ -82,7 +96,7 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
   const navigation = useNavigation<Nav>();
   const route = useRoute<MainRoute>();
   const insets = useSafeAreaInsets();
-  const { cartCount: _cartCount } = useApp(); // U-44: cart badge lives on the header icon now
+  useApp(); // keep provider subscribed to auth/role changes (cart badge now on header icon)
   const pagerRef = useRef<PagerView>(null);
   const currentPageRef = useRef<number>(0);
   const [page, setPage] = useState<TabKey>(() =>
@@ -99,7 +113,9 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
     if (target < 0 || target === currentPageRef.current) return;
     currentPageRef.current = target;
     setPage(TAB_ORDER[target]);
-    pagerRef.current?.setPage(target);
+    if (PagerView) {
+      pagerRef.current?.setPage(target);
+    }
   }, [route.params?.screen]);
 
   useEffect(() => {
@@ -107,7 +123,7 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
   }, [syncToParam]);
 
   const onPageSelected = useCallback(
-    (event: PagerViewOnPageSelectedEvent) => {
+    (event: any) => {
       const index = event.nativeEvent.position;
       currentPageRef.current = index;
       const key = TAB_ORDER[index];
@@ -127,7 +143,9 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
       if (index < 0 || index === currentPageRef.current) return;
       currentPageRef.current = index;
       setPage(key);
-      pagerRef.current?.setPage(index);
+      if (PagerView) {
+        pagerRef.current?.setPage(index);
+      }
       if (route.params?.screen !== key) {
         (navigation.setParams as (p: { screen?: TabKey }) => void)({
           screen: key,
@@ -147,21 +165,25 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
       if (index >= 0 && index !== currentPageRef.current) {
         currentPageRef.current = index;
         setPage(TAB_ORDER[index]);
-        pagerRef.current?.setPage(index);
+        if (PagerView) {
+          pagerRef.current?.setPage(index);
+        }
       }
 
       // Android back while inside the tabs: a SINGLE back press from any
       // non-Home tab goes Home (one step), and once on Home the OS handles
-      // it (exit app / pop a screen beneath Main). This is the standard
-      // bottom-nav behavior for a multi-stage app - never more than one
-      // step per press.
+      // it (exit app / pop stack). This is the standard bottom-nav behavior for a
+      // multi-stage app - never more than one step per press.
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-        const current = TAB_ORDER[currentPageRef.current];
-        if (current !== "Home") {
-          goToTab("Home");
-          return true; // consumed - exactly one step back
+        if (Platform.OS !== "web") {
+          const current = TAB_ORDER[currentPageRef.current];
+          if (current !== "Home") {
+            goToTab("Home");
+            return true;
+          }
+          return false;
         }
-        return false; // on Home -> default (exit app / pop stack)
+        return false;
       });
       return () => sub.remove();
     }, [route.params?.screen, goToTab]),
@@ -170,22 +192,37 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
   return (
     <View className="flex-1 bg-white">
       <BrandHeader />
-      <PagerView
-        ref={pagerRef}
-        style={{ flex: 1 }}
-        initialPage={initialIndex.current}
-        onPageSelected={onPageSelected}
-        offscreenPageLimit={1}
-      >
-        {TAB_ORDER.map((key) => {
-          const Screen = screens[key];
-          return (
-            <View key={key} className="flex-1 bg-white">
-              <Screen />
-            </View>
-          );
-        })}
-      </PagerView>
+      {PagerView ? (
+        <PagerView
+          ref={pagerRef}
+          style={{ flex: 1 }}
+          initialPage={initialIndex.current}
+          onPageSelected={onPageSelected}
+          offscreenPageLimit={1}
+        >
+          {TAB_ORDER.map((key) => {
+            const Screen = screens[key];
+            return (
+              <View key={key} className="flex-1 bg-white">
+                <Screen />
+              </View>
+            );
+          })}
+        </PagerView>
+      ) : (
+        // Web fallback: render all tabs stacked (vertical tab list) so every
+        // route is reachable in web preview without the native pager crash.
+        <View className="flex-1 overflow-y-auto">
+          {TAB_ORDER.map((key) => {
+            const active = key === page;
+            return (
+              <View key={key} className="flex-1 border-b border-line">
+                <Screen />
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <View
         style={{ paddingBottom: insets.bottom }}
@@ -222,3 +259,4 @@ export function MainTabPager({ screens }: MainTabPagerProps) {
 function initialTab(screen: TabKey | undefined): TabKey {
   return screen && TAB_ORDER.includes(screen) ? screen : "Home";
 }
+

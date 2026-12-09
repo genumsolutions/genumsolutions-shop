@@ -3,7 +3,7 @@
     "name": "GENUM Solutions Shop",
     "slug": "genum-solutions-shop",
     "scheme": "genumsolutionsshop",
-    "version": "5.2.7",
+    "version": "5.2.8",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
