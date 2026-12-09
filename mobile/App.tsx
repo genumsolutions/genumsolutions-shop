@@ -66,11 +66,14 @@ const linking = {
         screens: {
           Home: "",
           Shop: "shop",
-          Cart: "cart",
           Menu: "menu",
         },
       },
       Account: "account",
+      // AUDIT-2026-12-09: Cart is a stack screen, not a tab. It used to be
+      // mapped inside `Main`, so /cart (and the cart deep link) resolved to a
+      // tab param that does not exist and landed on Home.
+      Cart: "cart",
       ProductDetail: "product/:id",
       Services: "services",
       Projects: "projects",

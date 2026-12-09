@@ -220,8 +220,11 @@ export function HomeScreen() {
                     <Text className="font-display text-lg font-bold leading-snug text-ink">
                       {s.name}
                     </Text>
+                    {/* AUDIT-2026-12-09 (S-04): two lines clipped the service
+                        blurbs mid-phrase ("…schools, institutions, makers,
+                        and …"). Three lines hold a complete thought. */}
                     <Text
-                      numberOfLines={2}
+                      numberOfLines={3}
                       className="mt-1 text-sm leading-5 text-muted"
                     >
                       {s.description}

@@ -127,6 +127,19 @@ export function ShopScreen() {
 
   return (
     <View className="flex-1 bg-surface">
+      {/* AUDIT-2026-12-09 (S-05): the Electronics tab used to start at the
+          search box with no heading, while the 3D Products tab opens with a
+          kicker + display title. Same shape here so the two catalogue tabs
+          read as siblings. */}
+      <View className="px-5 pb-3 pt-5">
+        <Text className="text-xs font-black uppercase tracking-[0.24em] text-navy">
+          Electronic Products
+        </Text>
+        <Text className="mt-2 font-display text-2xl font-bold text-ink">
+          Components, boards and ready-made kits.
+        </Text>
+      </View>
+
       {/* Search */}
       <View className="px-4 pt-3">
         <View className="flex-row items-center rounded-xl border border-line bg-card px-3">

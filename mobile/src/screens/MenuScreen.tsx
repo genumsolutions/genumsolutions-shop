@@ -101,6 +101,17 @@ export function MenuScreen() {
       className="flex-1 bg-surface"
       contentContainerStyle={{ paddingTop: 12, paddingBottom: 24 }}
     >
+      {/* AUDIT-2026-12-09 (S-06): the screen started straight at "EXPLORE"
+          with no page title. Name the screen the way the tab bar does. */}
+      <View className="px-5 pb-1 pt-1">
+        <Text className="font-display text-2xl font-bold tracking-tight text-ink">
+          Menu
+        </Text>
+        <Text className="mt-1 text-xs text-muted">
+          Your account, orders and app settings
+        </Text>
+      </View>
+
       <MenuGroup title="Explore">
         {EXPLORE.map((d) => (
           <MenuItem
