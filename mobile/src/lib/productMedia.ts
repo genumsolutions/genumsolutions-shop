@@ -86,6 +86,37 @@ const mediaByCategory: Record<string, { src: string; alt: string }> = {
   },
 };
 
+// AUDIT-2026-12-09 (S-02): all five project packages share category
+// "Robot Cars", so the category fallback above put the SAME stock robot on
+// every Projects card. These per-project fallbacks show the build's key part
+// (real Genum catalogue photos, same images the shop already sells) and are
+// replaced automatically once the product row gets its own `image`.
+const WEBSITE_PRODUCT_MEDIA =
+  "https://genumsolutions-website.vercel.app/media/products";
+
+const mediaByProjectId: Record<string, { src: string; alt: string }> = {
+  "4wd4m-basic": {
+    src: `${WEBSITE_PRODUCT_MEDIA}/l298n-motor-driver.jpg`,
+    alt: "Dual motor driver wiring used by the 4WD build",
+  },
+  "2wd1m-basic": {
+    src: `${WEBSITE_PRODUCT_MEDIA}/bo-motor.jpg`,
+    alt: "Geared drive motor used by the 2WD build",
+  },
+  "self-balancing-basic": {
+    src: `${WEBSITE_PRODUCT_MEDIA}/mpu6050-imu.jpg`,
+    alt: "MPU6050 IMU module used by the self-balancing car",
+  },
+  "esp32-remote": {
+    src: `${WEBSITE_PRODUCT_MEDIA}/esp32-dev-board.jpg`,
+    alt: "ESP32 development board used by the hand-held remote",
+  },
+  "smart-dustbin": {
+    src: `${WEBSITE_PRODUCT_MEDIA}/ultrasonic-sensor.jpg`,
+    alt: "HC-SR04 ultrasonic sensor used by the smart dustbin",
+  },
+};
+
 export function getProductMedia(category: string): {
   src: string;
   alt: string;
@@ -95,5 +126,16 @@ export function getProductMedia(category: string): {
       src: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=1200&q=85",
       alt: "Educational robot on a workbench",
     }
+  );
+}
+
+/** Per-project photo when the row has none, else the category photo. */
+export function getProductFallback(product: {
+  id?: string;
+  category: string;
+}): { src: string; alt: string } {
+  return (
+    (product.id ? mediaByProjectId[product.id] : undefined) ??
+    getProductMedia(product.category)
   );
 }

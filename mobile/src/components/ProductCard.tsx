@@ -14,7 +14,7 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { galleryImages, type Product } from "../types";
-import { getProductMedia } from "../lib/productMedia";
+import { getProductFallback } from "../lib/productMedia";
 import type { RootStackParamList } from "../navigation/types";
 import { useCollection } from "../context/CollectionContext";
 
@@ -36,7 +36,7 @@ function ProductCardBase({
   // website's ProductCard — cars/kits without photos no longer render as a
   // gray box icon in the grid.
   const media =
-    galleryImages(product)[0] ?? getProductMedia(product.category).src;
+    galleryImages(product)[0] ?? getProductFallback(product).src;
   const { has, toggle } = useCollection();
   const saved = has(product.id);
 

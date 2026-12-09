@@ -46,7 +46,7 @@ import {
 import { getPublishedProjectPricing } from "../services/projectPricingService";
 import { trackHabit } from "../services/collectionService";
 import { galleryImages, type Product } from "../types";
-import { getProductMedia } from "../lib/productMedia";
+import { getProductFallback } from "../lib/productMedia";
 import type { RootStackParamList } from "../navigation/types";
 import { useAccentColor } from "../theme/accent";
 
@@ -261,7 +261,7 @@ export function ProductDetailScreen() {
   // empty gray hero.
   const gallery = galleryImages(product);
   const images =
-    gallery.length > 0 ? gallery : [getProductMedia(product.category).src];
+    gallery.length > 0 ? gallery : [getProductFallback(product).src];
 
   // U-24 (2026-09-24): canonical specs as rows — structured when the import
   // carried them, else parsed from the plain `specs` chip lines.

@@ -30,7 +30,7 @@ import type { RootStackParamList } from "../navigation/types";
 import { useApp } from "../context/AppContext";
 import { useCollection } from "../context/CollectionContext";
 import { getMyHabits, type UserHabits } from "../services/collectionService";
-import { getProductMedia } from "../lib/productMedia";
+import { getProductFallback } from "../lib/productMedia";
 import { getProducts } from "../services/productService";
 import {
   getMyMessages,
@@ -416,7 +416,7 @@ export function AccountScreen() {
                               uri:
                                 galleryImages(product)[0] ||
                                 product.image ||
-                                getProductMedia(product.category).src,
+                                getProductFallback(product).src,
                             }}
                             className="h-full w-full"
                             resizeMode="contain"
