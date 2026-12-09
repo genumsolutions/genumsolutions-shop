@@ -59,9 +59,12 @@ function ProductCardBase({
         />
       </View>
       <View className="px-2 pb-2 pt-1.5">
+        {/* AUDIT-2026-12-09 (S-03): one line clipped real product names
+            ("Divine Throne – A Sacred …"). Two lines, with a fixed two-line
+            block so cards in the same row still line up. */}
         <Text
-          numberOfLines={1}
-          className="text-[13px] font-bold leading-tight text-ink"
+          numberOfLines={2}
+          className="min-h-[34px] text-[13px] font-bold leading-tight text-ink"
         >
           {product.name}
         </Text>

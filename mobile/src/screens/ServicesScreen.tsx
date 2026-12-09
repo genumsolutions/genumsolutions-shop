@@ -178,9 +178,25 @@ export function ServicesScreen() {
               <Text className="mt-2 text-sm leading-6 text-muted">
                 {item.description}
               </Text>
-              <Text className="mt-3 text-sm font-black text-navy">
-                {item.priceLabel}
-              </Text>
+              {item.priceLabel ? (
+                <Text className="mt-3 text-sm font-black text-navy">
+                  {item.priceLabel}
+                </Text>
+              ) : null}
+              {/* AUDIT-2026-12-09 (S-07): the CTA used to depend on the row —
+                  some cards carried only a price, others only "Request a
+                  quote". Every card now ends with the same action; the price
+                  stays above it as the per-service detail. */}
+              <Pressable
+                onPress={() => navigation.push("Contact")}
+                accessibilityRole="button"
+                accessibilityLabel={`Request a quote for ${item.name}`}
+                className="mt-4 self-start rounded-full border border-navy px-4 py-2 active:opacity-70"
+              >
+                <Text className="text-xs font-black text-navy">
+                  Request a quote
+                </Text>
+              </Pressable>
             </View>
           ))}
         </View>
