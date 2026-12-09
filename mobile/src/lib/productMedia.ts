@@ -96,24 +96,24 @@ const WEBSITE_PRODUCT_MEDIA =
 
 const mediaByProjectId: Record<string, { src: string; alt: string }> = {
   "4wd4m-basic": {
-    src: `${WEBSITE_PRODUCT_MEDIA}/l298n-motor-driver.jpg`,
-    alt: "Dual motor driver wiring used by the 4WD build",
+    src: `${WEBSITE_PRODUCT_MEDIA}/4wd4m-car.jpg`,
+    alt: "4WD4M robot car kit",
   },
   "2wd1m-basic": {
-    src: `${WEBSITE_PRODUCT_MEDIA}/bo-motor.jpg`,
-    alt: "Geared drive motor used by the 2WD build",
+    src: `${WEBSITE_PRODUCT_MEDIA}/2wd1m-car.jpg`,
+    alt: "2WD1M robot car kit",
   },
   "self-balancing-basic": {
-    src: `${WEBSITE_PRODUCT_MEDIA}/mpu6050-imu.jpg`,
-    alt: "MPU6050 IMU module used by the self-balancing car",
+    src: `${WEBSITE_PRODUCT_MEDIA}/self-balancing-car.jpg`,
+    alt: "Self-balancing robot kit",
   },
   "esp32-remote": {
-    src: `${WEBSITE_PRODUCT_MEDIA}/esp32-dev-board.jpg`,
-    alt: "ESP32 development board used by the hand-held remote",
+    src: `${WEBSITE_PRODUCT_MEDIA}/esp32-remote-car.jpg`,
+    alt: "ESP32 remote-control robot kit",
   },
   "smart-dustbin": {
-    src: `${WEBSITE_PRODUCT_MEDIA}/ultrasonic-sensor.jpg`,
-    alt: "HC-SR04 ultrasonic sensor used by the smart dustbin",
+    src: `${WEBSITE_PRODUCT_MEDIA}/smart-dustbin-kit.jpg`,
+    alt: "Smart dustbin kit",
   },
 };
 
