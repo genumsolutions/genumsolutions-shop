@@ -361,6 +361,7 @@ function AdminConsole() {
   const [journalTag, setJournalTag] = useState("");
   const [journalTitle, setJournalTitle] = useState("");
   const [journalText, setJournalText] = useState("");
+  const [journalBody, setJournalBody] = useState("");
   const [journalSort, setJournalSort] = useState("0");
   const [journalActive, setJournalActive] = useState(true);
 
@@ -968,6 +969,7 @@ function AdminConsole() {
     setJournalTag(post?.tag ?? "");
     setJournalTitle(post?.title ?? "");
     setJournalText(post?.text ?? "");
+    setJournalBody(post?.body ?? "");
     setJournalSort(String(post?.sortOrder ?? 0));
     setJournalActive(post ? post.active : true);
   }
@@ -995,6 +997,7 @@ function AdminConsole() {
         tag: journalTag.trim(),
         title: journalTitle.trim(),
         text: journalText.trim(),
+        body: journalBody.trim(),
         active: journalActive,
         sortOrder: Math.max(0, Number(journalSort) || 0),
       });
@@ -1500,6 +1503,7 @@ function AdminConsole() {
               tag={journalTag}
               title={journalTitle}
               text={journalText}
+              body={journalBody}
               sort={journalSort}
               active={journalActive}
               onNew={() => startEditJournal(null)}
@@ -1513,6 +1517,7 @@ function AdminConsole() {
               onTagChange={setJournalTag}
               onTitleChange={setJournalTitle}
               onTextChange={setJournalText}
+              onBodyChange={setJournalBody}
               onSortChange={setJournalSort}
               onActiveChange={setJournalActive}
               onSave={() => void handleSaveJournal()}
@@ -5278,6 +5283,7 @@ function JournalTab({
   tag,
   title,
   text,
+  body,
   sort,
   active,
   onNew,
@@ -5289,6 +5295,7 @@ function JournalTab({
   onTagChange,
   onTitleChange,
   onTextChange,
+  onBodyChange,
   onSortChange,
   onActiveChange,
   onSave,
@@ -5301,6 +5308,7 @@ function JournalTab({
   tag: string;
   title: string;
   text: string;
+  body: string;
   sort: string;
   active: boolean;
   onNew: () => void;
@@ -5312,6 +5320,7 @@ function JournalTab({
   onTagChange: (v: string) => void;
   onTitleChange: (v: string) => void;
   onTextChange: (v: string) => void;
+  onBodyChange: (v: string) => void;
   onSortChange: (v: string) => void;
   onActiveChange: (v: boolean) => void;
   onSave: () => void;
@@ -5391,6 +5400,17 @@ function JournalTab({
               style={{ textAlignVertical: "top" }}
               className="mb-3 min-h-24 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
               placeholder="One or two sentences shown on the journal page."
+            />
+            <Text className="mb-1 text-xs font-bold text-muted">
+              Article body (blank line between paragraphs)
+            </Text>
+            <TextInput
+              value={body}
+              onChangeText={onBodyChange}
+              multiline
+              style={{ textAlignVertical: "top" }}
+              className="mb-3 min-h-40 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              placeholder="The full article. Shown on the journal article page."
             />
             <View className="mb-3 flex-row items-center gap-3">
               <Text className="text-sm font-semibold text-ink">
