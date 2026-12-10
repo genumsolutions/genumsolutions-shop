@@ -26,6 +26,7 @@ export const ADMIN_SCOPE_TABS = [
   "3D Products",
   "Projects",
   "Content",
+  "Learning",
   "Users",
   "Settings",
 ] as const satisfies readonly AdminTab[];
