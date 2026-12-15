@@ -3,7 +3,7 @@
     "name": "GENUM Solutions Shop",
     "slug": "genum-solutions-shop",
     "scheme": "genumsolutionsshop",
-    "version": "5.3.4",
+    "version": "5.3.5",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.genumsolutions.shop",
-      "versionCode": 117,
+      "versionCode": 118,
       "permissions": [
         "INTERNET",
         "REQUEST_INSTALL_PACKAGES"
