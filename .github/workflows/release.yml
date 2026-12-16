@@ -25,6 +25,8 @@
 # built without them gets an empty Supabase config and crashes on open.
 # EXPO_PUBLIC_SUPABASE_URL is not a separate secret: it reuses SUPABASE_URL.
 # =====================================================================
+# BIG FILES ON D: on the owner PC keep caches, downloads and build outputs on D: (linked) or in the E: repos. Never fill C:.
+# Local rule doc: BIG-FILES-ON-D.md at the E:/Project root. Junction map: D:/DevCache/LOCATION-NOTE.txt (do not delete the junctions).
 name: Release Android APK (Shop)
 
 # NATIVE-ONLY path list. A JS/asset-only change (mobile/src/**, babel.config.js,
