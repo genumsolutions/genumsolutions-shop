@@ -1,7 +1,7 @@
 // =====================================================================
 // OpenToolsScreen - directory of open-source tools the team relies on.
 // =====================================================================
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   FlatList,
   Linking,

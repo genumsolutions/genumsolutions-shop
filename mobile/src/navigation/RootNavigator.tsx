@@ -11,7 +11,6 @@
 //     └─ Cart, ProductDetail, Checkout, OrderSuccess, Services, Projects,
 //        Contact, About, Journal, OpenTools, Legal, Account, Admin, Update
 // =====================================================================
-import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { HomeScreen } from "../screens/HomeScreen";

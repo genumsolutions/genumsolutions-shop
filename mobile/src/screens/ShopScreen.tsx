@@ -2,7 +2,7 @@
 // ShopScreen - native product catalog backed by the shared Supabase
 // `products` table. Supports category chips + search.
 // =====================================================================
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
