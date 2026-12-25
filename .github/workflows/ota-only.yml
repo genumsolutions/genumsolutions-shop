@@ -125,6 +125,7 @@ jobs:
       - name: Publish OTA update
         if: steps.release-guard.outputs.skip != 'true'
         id: publish-ota
+        continue-on-error: true
         run: |
           set +e
           # Publish to the `production` branch: the channel the app asks for
