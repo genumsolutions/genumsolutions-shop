@@ -57,6 +57,13 @@ function ProductCardBase({
           className="h-full w-full"
           resizeMode="contain"
         />
+        {product.status === "upcoming" && (
+          <View className="absolute left-2 top-2 rounded-full bg-gold px-2 py-0.5">
+            <Text className="text-[10px] font-black uppercase text-ink">
+              Coming soon
+            </Text>
+          </View>
+        )}
       </View>
       <View className="px-2 pb-2 pt-1.5">
         {/* AUDIT-2026-12-09 (S-03): one line clipped real product names
