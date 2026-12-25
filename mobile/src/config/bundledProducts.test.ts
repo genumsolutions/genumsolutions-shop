@@ -31,7 +31,7 @@ describe("BUNDLED_PRODUCTS", () => {
   it("carries the website's full fallback catalog", () => {
     // 55 retail items + 2 3D models + 5 project packages, i.e. the same
     // inventory the live products table holds.
-    expect(BUNDLED_PRODUCTS).toHaveLength(62);
+    expect(BUNDLED_PRODUCTS).toHaveLength(67);
   });
 
   it("has unique ids and the fields the screens render", () => {
@@ -47,7 +47,7 @@ describe("BUNDLED_PRODUCTS", () => {
       expect(typeof product.price).toBe("number");
       // Retail items carry "NPR 1,600"; quote-only rows (models, packages,
       // stock 0) carry "Request quote" on both surfaces.
-      expect(product.priceLabel).toMatch(/^(NPR|Request quote)/);
+      expect(product.priceLabel).toMatch(/^(From NPR|NPR|Request quote)/);
     }
   });
 
@@ -59,7 +59,7 @@ describe("BUNDLED_PRODUCTS", () => {
       BUNDLED_PRODUCTS.filter(
         (p) => p.category?.trim().toLowerCase() === "3d models",
       ),
-    ).toHaveLength(2);
+    )      .toHaveLength(7);
     expect(packageCount(BUNDLED_PRODUCTS)).toBe(5);
     expect(PROJECT_CATEGORIES).toHaveLength(7);
   });

@@ -74,6 +74,15 @@ describe("database contract (app -> shared Supabase schema)", () => {
             readFileSync(join(migrationsDir, file), "utf8"),
           ))
             known.add(table);
+    // Phase 2/3 additive tables live in the unified Ecosystem migration.
+    for (const ecoPath of [
+      join(SCHEMA_DIR, "..", "Ecosystem", "04_SUPABASE_MIGRATION.sql"),
+      resolve(__dirname, "../../../Ecosystem/04_SUPABASE_MIGRATION.sql"),
+    ]) {
+      if (existsSync(ecoPath))
+        for (const table of tablesIn(readFileSync(ecoPath, "utf8")))
+          known.add(table);
+    }
 
     const unknown = [...used]
       .filter(([table]) => !known.has(table))
