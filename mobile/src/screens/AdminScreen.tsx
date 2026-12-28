@@ -4905,6 +4905,10 @@ function UsersSection({
             <Text className="font-display text-2xl font-bold tracking-tight text-ink">
               Users ({total})
             </Text>
+            <Text className="mb-2 mt-1 text-[11px] font-semibold text-muted">
+              Select a user to shortlist and view their preferences, devices,
+              robot profiles and logs.
+            </Text>
             <View className="mb-3 flex-row gap-2">{renderUserDirHeader()}</View>
           </View>
         }
@@ -5797,14 +5801,6 @@ function ActivityTab({
 // Each tab uses edit-button pattern: content is read-only by default;
 // tap "Edit" to make fields editable, tap again or "Done" to lock.
 // Mirrors the website's AdminLogsHub: activity, profiles, diagnostics.
-const LOG_SECTIONS = [
-  { id: "activity", label: "User activity" },
-  { id: "profiles", label: "User profiles" },
-  { id: "diagnostics", label: "Fleet diagnostics" },
-] as const;
-
-type LogSection = (typeof LOG_SECTIONS)[number]["id"];
-
 function LogsTab({
   crashes,
   crashPage,
@@ -5860,72 +5856,44 @@ function LogsTab({
   onDeleteProfileEntry: (row: AdminProfileEntry) => void;
   canDelete: boolean;
 }) {
-  const [section, setSection] = useState<LogSection>("activity");
+  // Merged: no sub-sub-tabs. All three sections render together so the Logs
+  // sub-tab stays at one level (aligned with User Preferences).
   return (
     <View className="flex-1">
-      <View className="flex-row flex-wrap gap-2 px-4 pb-1 pt-3">
-        {LOG_SECTIONS.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => setSection(item.id)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: section === item.id }}
-            className={`rounded-full border px-3.5 py-1.5 ${
-              section === item.id
-                ? "border-navy bg-navy"
-                : "border-line bg-card"
-            }`}
-          >
-            <Text
-              className={`text-[11px] font-black ${
-                section === item.id ? "text-white" : "text-navy"
-              }`}
-            >
-              {item.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {section === "activity" && (
-        <UserActivityLogsTab
-          rows={userLogs}
-          page={userLogPage}
-          total={userLogTotal}
-          totalPages={userLogTotalPages}
-          onPage={onLoadUserLogs}
-          onDelete={onDeleteUserLog}
-          canDelete={canDelete}
-        />
-      )}
-      {section === "profiles" && (
-        <ProfileEntriesTab
-          entries={profileEntries}
-          types={profileEntryTypes}
-          page={profileEntryPage}
-          total={profileEntryTotal}
-          totalPages={profileEntryTotalPages}
-          onPage={onLoadProfileEntries}
-          onDelete={onDeleteProfileEntry}
-          canDelete={canDelete}
-        />
-      )}
-      {section === "diagnostics" && (
-        <SystemLogsTab
-          crashes={crashes}
-          crashPage={crashPage}
-          crashTotal={crashTotal}
-          crashTotalPages={crashTotalPages}
-          onLoadCrashes={onLoadCrashes}
-          onDeleteCrash={onDeleteCrash}
-          logs={appLogs}
-          logPage={logPage}
-          logTotal={logTotal}
-          logTotalPages={logTotalPages}
-          onLoadLogs={onLoadLogs}
-          onDeleteLog={onDeleteLog}
-          canDelete={canDelete}
-        />
-      )}
+      <UserActivityLogsTab
+        rows={userLogs}
+        page={userLogPage}
+        total={userLogTotal}
+        totalPages={userLogTotalPages}
+        onPage={onLoadUserLogs}
+        onDelete={onDeleteUserLog}
+        canDelete={canDelete}
+      />
+      <ProfileEntriesTab
+        entries={profileEntries}
+        types={profileEntryTypes}
+        page={profileEntryPage}
+        total={profileEntryTotal}
+        totalPages={profileEntryTotalPages}
+        onPage={onLoadProfileEntries}
+        onDelete={onDeleteProfileEntry}
+        canDelete={canDelete}
+      />
+      <SystemLogsTab
+        crashes={crashes}
+        crashPage={crashPage}
+        crashTotal={crashTotal}
+        crashTotalPages={crashTotalPages}
+        onLoadCrashes={onLoadCrashes}
+        onDeleteCrash={onDeleteCrash}
+        logs={appLogs}
+        logPage={logPage}
+        logTotal={logTotal}
+        logTotalPages={logTotalPages}
+        onLoadLogs={onLoadLogs}
+        onDeleteLog={onDeleteLog}
+        canDelete={canDelete}
+      />
     </View>
   );
 }
@@ -6368,8 +6336,8 @@ function ProfileEntriesTab({
                 </Text>
               ) : null}
               {Object.keys(row.body).length > 0 && (
-                <Text className="mt-1 break-words text-xs text-muted">
-                  {JSON.stringify(row.body)}
+                <Text className="mt-1 break-words font-mono text-[10px] text-muted">
+                  {JSON.stringify(row.body, null, 2)}
                 </Text>
               )}
               <Pressable
