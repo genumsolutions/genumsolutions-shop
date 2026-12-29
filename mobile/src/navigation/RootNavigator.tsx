@@ -17,6 +17,7 @@ import { HomeScreen } from "../screens/HomeScreen";
 import { ShopScreen } from "../screens/ShopScreen";
 import { CartScreen } from "../screens/CartScreen";
 import { AdminScreen } from "../screens/AdminScreen";
+import { AdminUserDetailScreen } from "../screens/AdminUserDetailScreen";
 import { AccountScreen } from "../screens/AccountScreen";
 import { MenuScreen } from "../screens/MenuScreen";
 import { MainTabPager } from "./MainTabPager";
@@ -61,6 +62,10 @@ const ProjectsScreenSafe = withErrorBoundary(ProjectsScreen, "Projects");
 const ContactScreenSafe = withErrorBoundary(ContactScreen, "Contact");
 const AboutScreenSafe = withErrorBoundary(AboutScreen, "About");
 const AdminScreenSafe = withErrorBoundary(AdminScreen, "Admin");
+const AdminUserDetailScreenSafe = withErrorBoundary(
+  AdminUserDetailScreen,
+  "AdminUserDetail",
+);
 const JournalScreenSafe = withErrorBoundary(JournalScreen, "Journal");
 const PrintingScreenSafe = withErrorBoundary(PrintingScreen, "Printing");
 const OpenToolsScreenSafe = withErrorBoundary(OpenToolsScreen, "OpenTools");
@@ -185,6 +190,16 @@ export function RootNavigator() {
           options={{
             headerShown: true,
             title: "Admin",
+            headerTintColor: accent,
+            headerBackTitle: "Back",
+          }}
+        />
+        <Stack.Screen
+          name="AdminUserDetail"
+          component={AdminUserDetailScreenSafe}
+          options={{
+            headerShown: true,
+            title: "User detail",
             headerTintColor: accent,
             headerBackTitle: "Back",
           }}

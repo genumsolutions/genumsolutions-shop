@@ -36,8 +36,9 @@ import {
   View,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 import { ADMIN_TAB_HINTS } from "../config/adminTabs";
-import { ADMIN_SCOPE_TABS, ADMIN_SCOPE_USER_SECTIONS } from "../config/adminScope";
+import { ADMIN_SCOPE_TABS } from "../config/adminScope";
 import PrintAdminPanel, {
   PrintSectionTabs,
   type PrintAdminSection,
@@ -55,6 +56,7 @@ import { isProjectPackage } from "../services/projectService";
 import { applyComponentsScope } from "../services/productService";
 import { galleryImages } from "../types";
 import { logger } from "../services/logger";
+import { fetchDeviceLogs, queueFactoryReset } from "../services/ecosystemSyncService";
 import { IMAGE_BUDGET_HINT } from "../lib/imageLimits";
 import {
   defaultProjectPricing,
@@ -91,8 +93,6 @@ import {
   listUserCarProfiles,
   upsertAdminCarProfile,
   deleteAdminCarProfile,
-  listAdminMessages,
-  markMessageReplied,
   fetchDashboardStats,
   fetchAdminAnalytics,
   listAdminActivity,
@@ -142,8 +142,13 @@ import {
   type AdminProfileEntry,
   type AdminProfileEntryType,
   type ProjectComponentLink,
+  listAdminMessages,
+  markMessageReplied,
   listProjectComponents,
   saveProjectComponents,
+  clearAllUserPreferences,
+  freshStartAllCarData,
+  clearAllLogs,
 } from "../services/adminService";
 import { AdminSubTabs } from "../components/admin/AdminSubTabs";
 import {
@@ -171,18 +176,11 @@ type Tab =
 // (/3d-printing), Projects (/projects, + Pre-packaged Kits). Each tab carries
 // its OWN import section preset to its catalog. Must match the website's
 // tests/admin-parity.test.ts ADMIN_TABS exactly.
-// Split (2026-12-06): the tab inventory is the canonical 8-tab list, but each
+// Split (2026-12-06): the tab inventory is the canonical 9-tab list, but this
 // app renders only the tabs its admin scope owns (config/adminScope.ts).
-// Shared whole-file with genumsolutions-shop / genumsolutions-remote.
+// 2026-12-29: the Users sub-tabs and panels match the pro app; only the
+// top-level tab list is scoped.
 const TABS: Tab[] = ADMIN_SCOPE_TABS as unknown as Tab[];
-
-// Users-tab sections, scoped the same way (Robot Profiles is remote-only).
-type AdminUsersSection =
-  | "Users"
-  | "Projects"
-  | "Robot Profiles"
-  | "Messages"
-  | "Logs";
 
 // U-UI1 (2026-11-09): measured widths, not an assumed 96 px per tab. The old
 // scroll math multiplied a fixed width while the labels themselves differ in
@@ -193,7 +191,7 @@ const TAB_MIN_WIDTH = 96;
 // /admin, so the app must not render it for a customer either (deep link, or a
 // screen left on the stack after a role change).
 export function AdminScreen() {
-  const { isStaff } = useApp();
+  const { isStaff, isSignedIn, setAuthSheetOpen } = useApp();
   if (!isStaff) {
     return (
       <View className="flex-1 items-center justify-center bg-surface px-8">
@@ -207,6 +205,17 @@ export function AdminScreen() {
           The admin dashboard is for GENUM staff accounts. Sign in with a staff,
           admin, or owner account to continue.
         </Text>
+        {/* AUDIT-2026-12-09: signed-out visitors had no way to sign in from
+            here; signed-in non-staff just need the explanation above. */}
+        {isSignedIn ? null : (
+          <Pressable
+            onPress={() => setAuthSheetOpen(true)}
+            accessibilityRole="button"
+            className="mt-6 rounded-2xl bg-navy px-8 py-3.5 active:bg-navy-dark"
+          >
+            <Text className="text-sm font-bold text-white">Sign in</Text>
+          </Pressable>
+        )}
       </View>
     );
   }
@@ -214,13 +223,12 @@ export function AdminScreen() {
 }
 
 function AdminConsole() {
-  const accent = useAccentColor();
-  const { isAdmin, isOwner, signOut, user: currentUser } = useApp();
+  const { isAdmin, isOwner, signOut: _signOut, user: currentUser } = useApp();
   // Staff can operate every admin panel except deletions; isAdmin means
   // admin+owner (deletion rights). Only the sole owner may delete users
   // (see the Users tab).
   const canDelete = isAdmin;
-  const [tab, setTab] = useState<Tab>(TABS[0] ?? "Dashboard");
+  const [tab, setTab] = useState<Tab>("Dashboard");
   // 2026-11-14: the 3D Products tab gained the website's print-studio sections
   // (Categories → Reports). "Catalog" keeps the existing product list.
   const [printSection, setPrintSection] = useState<
@@ -238,9 +246,19 @@ function AdminConsole() {
   const [contentSection, setContentSection] = useState<
     "Services" | "Journal" | "Content"
   >("Services");
-  const [usersSection, setUsersSection] = useState<AdminUsersSection>(
-    ADMIN_SCOPE_USER_SECTIONS[0] as AdminUsersSection,
-  );
+  // U-2026-12-28: admin Users tab redesigned to 3 sub-tabs (Users, Robot
+  // Profiles, Logs) to align with the User Preferences page (Projects ->
+  // Users, Logs, Robot Profiles). Projects and Messages merged into Users.
+  const [usersSection, setUsersSection] = useState<
+    | "Users"
+    | "Messages"
+    | "Robot Profiles"
+    | "Activity"
+    | "Profile Entries"
+    | "Crash Reports"
+    | "Danger Zone"
+  >("Users");
+  const [logFilterUserId, setLogFilterUserId] = useState<string | null>(null);
   const [settingsSection, setSettingsSection] = useState<
     "Details" | "Contact" | "Social"
   >("Details");
@@ -297,6 +315,13 @@ function AdminConsole() {
       cancelled = true;
     };
   }, [bioLocked]);
+  useEffect(() => {
+    if (tab !== "Users") return;
+    void loadMessages(1);
+    void loadUserLogs(1);
+    void loadProfileEntries(1);
+    void loadCrashReports(1, logFilterUserId ?? undefined);
+  }, [logFilterUserId, tab]);
   useEffect(() => {
     if (Platform.OS === "web") return;
     const sub = AppState.addEventListener("change", (state) => {
@@ -372,7 +397,7 @@ function AdminConsole() {
   const [usersTotalPages, setUsersTotalPages] = useState(1);
   const [userQuery, setUserQuery] = useState("");
 
-  // Messages
+  // Customer messages (Users sub-tab)
   const [messages, setMessages] = useState<AdminMessage[]>([]);
   const [messagesPage, setMessagesPage] = useState(1);
   const [messagesTotalPages, setMessagesTotalPages] = useState(1);
@@ -593,7 +618,6 @@ function AdminConsole() {
         setTrainingPrograms(await listAdminTrainingPrograms());
         setPilotCostLines(await listAdminPilotCostLines());
         setCurriculumHighlights(await listAdminCurriculumHighlights());
-        void loadMessages(1);
       }
       setRefreshedAt(new Date());
     } catch (e) {
@@ -617,16 +641,18 @@ function AdminConsole() {
     setOrdersTotalPages(result.totalPages);
   }
 
+
   async function loadMessages(page: number) {
-    const result = await listAdminMessages(
-      page,
-      20,
-      messageStatus || undefined,
-    );
+    const result = await listAdminMessages(page, 20, messageStatus || undefined);
     setMessages(result.messages);
     setMessagesPage(result.page);
     setMessagesTotal(result.total);
     setMessagesTotalPages(result.totalPages);
+  }
+
+  async function handleMarkReplied(id: string) {
+    await markMessageReplied(id);
+    void loadMessages(messagesPage);
   }
 
   async function loadUsers(page: number) {
@@ -1128,8 +1154,8 @@ function AdminConsole() {
   }
 
   // System Logs pagination (U-R3): newest-first crash reports + app log lines.
-  async function loadCrashReports(page: number) {
-    const result = await listDeviceCrashReports(page, 20);
+  async function loadCrashReports(page: number, userId?: string) {
+    const result = await listDeviceCrashReports(page, 20, userId);
     setCrashReports(result.entries);
     setCrashReportPage(result.page);
     setCrashReportTotal(result.total);
@@ -1146,7 +1172,7 @@ function AdminConsole() {
 
   // User Logs + Profile Entries (U-R4): newest-first, 20 rows per page.
   async function loadUserLogs(page: number) {
-    const result = await listUserActivityLogs(page, 20);
+    const result = await listUserActivityLogs(page, 20, logFilterUserId ?? undefined);
     setUserLogs(result.entries);
     setUserLogPage(result.page);
     setUserLogTotal(result.total);
@@ -1154,7 +1180,7 @@ function AdminConsole() {
   }
 
   async function loadProfileEntries(page: number) {
-    const result = await listUserProfileEntries(page, 20);
+    const result = await listUserProfileEntries(page, 20, logFilterUserId ?? undefined);
     setProfileEntries(result.entries);
     setProfileEntryPage(result.page);
     setProfileEntryTotal(result.total);
@@ -1174,7 +1200,7 @@ function AdminConsole() {
           onPress: async () => {
             try {
               await deleteDeviceCrashReport(row.id);
-              void loadCrashReports(crashReportPage);
+              void loadCrashReports(crashReportPage, logFilterUserId ?? undefined);
             } catch (e) {
               logger.error("admin", "Crash report delete error:", e);
               Alert.alert(
@@ -1294,11 +1320,6 @@ function AdminConsole() {
         },
       ],
     );
-  }
-
-  async function handleMarkReplied(id: string) {
-    await markMessageReplied(id);
-    void loadMessages(messagesPage);
   }
 
   const goToTab = useCallback((key: Tab) => {
@@ -1568,7 +1589,7 @@ function AdminConsole() {
             <LearningTab
               trainingPrograms={trainingPrograms}
               setTrainingPrograms={setTrainingPrograms}
-              onSaveProgram={async (program, isNew) => {
+              onSaveProgram={async (program, _isNew) => {
                 await upsertAdminTrainingProgram(program);
               }}
               onDeleteProgram={async (id) => {
@@ -1576,7 +1597,7 @@ function AdminConsole() {
               }}
               pilotCostLines={pilotCostLines}
               setPilotCostLines={setPilotCostLines}
-              onSavePilotLine={async (line, isNew) => {
+              onSavePilotLine={async (line, _isNew) => {
                 await upsertAdminPilotCostLine(line);
               }}
               onDeletePilotLine={async (id) => {
@@ -1584,7 +1605,7 @@ function AdminConsole() {
               }}
               curriculumHighlights={curriculumHighlights}
               setCurriculumHighlights={setCurriculumHighlights}
-              onSaveCurriculum={async (highlight, isNew) => {
+              onSaveCurriculum={async (highlight, _isNew) => {
                 await upsertAdminCurriculumHighlight(highlight);
               }}
               onDeleteCurriculum={async (id) => {
@@ -1599,7 +1620,15 @@ function AdminConsole() {
         return (
           <Sub>
             <AdminSubTabs
-              items={ADMIN_SCOPE_USER_SECTIONS as readonly AdminUsersSection[]}
+              items={[
+                "Users",
+                "Messages",
+                "Robot Profiles",
+                "Activity",
+                "Profile Entries",
+                "Crash Reports",
+                "Danger Zone",
+              ] as const}
               value={usersSection}
               onChange={setUsersSection}
               label="User sections"
@@ -1622,20 +1651,6 @@ function AdminConsole() {
               currentUserId={currentUser?.id ?? ""}
             />
             ) : null}
-            {usersSection === "Projects" ? (
-              <UserProfilesSection
-                kind="projects"
-                users={users}
-                canDelete={canDelete}
-              />
-            ) : null}
-            {usersSection === "Robot Profiles" ? (
-              <UserProfilesSection
-                kind="robots"
-                users={users}
-                canDelete={canDelete}
-              />
-            ) : null}
             {usersSection === "Messages" ? (
             <MessagesTab
               messages={messages}
@@ -1651,35 +1666,283 @@ function AdminConsole() {
               onMarkReplied={handleMarkReplied}
             />
             ) : null}
-            {usersSection === "Logs" ? (
-            <LogsTab
-              crashes={crashReports}
-              crashPage={crashReportPage}
-              crashTotal={crashReportTotal}
-              crashTotalPages={crashReportTotalPages}
-              onLoadCrashes={(p) => void loadCrashReports(p)}
-              onDeleteCrash={handleDeleteCrashReport}
-              appLogs={appLogs}
-              logPage={appLogPage}
-              logTotal={appLogTotal}
-              logTotalPages={appLogTotalPages}
-              onLoadLogs={(p) => void loadAppLogs(p)}
-              onDeleteLog={handleDeleteAppLog}
-              userLogs={userLogs}
-              userLogPage={userLogPage}
-              userLogTotal={userLogTotal}
-              userLogTotalPages={userLogTotalPages}
-              onLoadUserLogs={(p) => void loadUserLogs(p)}
-              onDeleteUserLog={handleDeleteUserLog}
-              profileEntries={profileEntries}
-              profileEntryTypes={profileEntryTypes}
-              profileEntryPage={profileEntryPage}
-              profileEntryTotal={profileEntryTotal}
-              profileEntryTotalPages={profileEntryTotalPages}
-              onLoadProfileEntries={(p) => void loadProfileEntries(p)}
-              onDeleteProfileEntry={handleDeleteProfileEntry}
-              canDelete={canDelete}
-            />
+            {canDelete && usersSection === "Danger Zone" ? (
+              <View className="mx-4 mb-4 rounded-xl border border-red-200 bg-red-50 p-3">
+                <Text className="text-[12px] font-black text-red-700">Danger zone - reset</Text>
+                <Text className="mt-0.5 text-[10px] text-red-600">
+                  Clears preferences / car configs for ALL users. Accounts are kept.
+                </Text>
+                <View className="mt-2 flex-row gap-2">
+                  <Pressable
+                    onPress={() => {
+                      Alert.alert(
+                        "Clear all user preferences?",
+                        "Deletes robot settings, car profiles, control profiles and user preference files for every user. Accounts and devices stay.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Clear",
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await clearAllUserPreferences();
+                                Alert.alert("Done", "All user preferences cleared.");
+                                void loadTab();
+                              } catch (e) {
+                                Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                              }
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    className="flex-1 rounded-lg border border-red-300 px-3 py-2"
+                  >
+                    <Text className="text-center text-[11px] font-bold text-red-700">
+                      Clear user preferences
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      Alert.alert(
+                        "Fresh start all car data?",
+                        "Deletes all user car data: preferences, car and control profiles, telemetry, connection sessions, device links, all logs and queued resets. Accounts and paired devices stay.",
+                        [
+                          { text: "Cancel", style: "cancel" },
+                          {
+                            text: "Clear all",
+                            style: "destructive",
+                            onPress: async () => {
+                              try {
+                                await freshStartAllCarData();
+                                Alert.alert("Done", "All car data cleared.");
+                                void loadTab();
+                              } catch (e) {
+                                Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                              }
+                            },
+                          },
+                        ],
+                      );
+                    }}
+                    className="flex-1 rounded-lg border border-red-300 px-3 py-2"
+                  >
+                    <Text className="text-center text-[11px] font-bold text-red-700">
+                      Fresh start all car data
+                    </Text>
+                  </Pressable>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(
+                      "Clear all logs?",
+                      "Deletes crash reports, app logs, device logs, user activity logs and profile entries for every user. Accounts stay.",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Clear logs",
+                          style: "destructive",
+                          onPress: async () => {
+                            try {
+                              await clearAllLogs();
+                              Alert.alert("Done", "All logs cleared.");
+                                void loadTab();
+                            } catch (e) {
+                              Alert.alert("Failed", e instanceof Error ? e.message : "Error");
+                            }
+                          },
+                        },
+                      ],
+                    );
+                  }}
+                  className="mt-2 rounded-lg border border-red-300 px-3 py-2"
+                >
+                  <Text className="text-center text-[11px] font-bold text-red-700">
+                    Clear all logs
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {usersSection === "Robot Profiles" ? (
+              <UserProfilesSection
+                kind="robots"
+                users={users}
+                canDelete={canDelete}
+              />
+            ) : null}
+            {usersSection === "Activity" ? (
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`af-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <UserActivityLogsTab
+                  rows={userLogs}
+                  page={userLogPage}
+                  total={userLogTotal}
+                  totalPages={userLogTotalPages}
+                  onPage={(p) => void loadUserLogs(p)}
+                  onDelete={handleDeleteUserLog}
+                  canDelete={canDelete}
+                />
+              </View>
+            ) : null}
+            {usersSection === "Profile Entries" ? (
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`pf-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <ProfileEntriesTab
+                  entries={profileEntries}
+                  types={profileEntryTypes}
+                  page={profileEntryPage}
+                  total={profileEntryTotal}
+                  totalPages={profileEntryTotalPages}
+                  onPage={(p) => void loadProfileEntries(p)}
+                  onDelete={handleDeleteProfileEntry}
+                  canDelete={canDelete}
+                />
+              </View>
+            ) : null}
+            {usersSection === "Crash Reports" ? (
+              <View className="flex-1">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 6, paddingHorizontal: 12, paddingVertical: 8 }}
+                >
+                  <Pressable
+                    onPress={() => setLogFilterUserId(null)}
+                    className={`rounded-full px-3 py-1 ${
+                      logFilterUserId === null
+                        ? "bg-navy"
+                        : "border border-line bg-card"
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        logFilterUserId === null ? "text-white" : "text-ink"
+                      }`}
+                    >
+                      All users
+                    </Text>
+                  </Pressable>
+                  {users.slice(0, 20).map((u) => (
+                    <Pressable
+                      key={`cr-${u.id}`}
+                      onPress={() => setLogFilterUserId(u.id)}
+                      className={`rounded-full px-3 py-1 ${
+                        logFilterUserId === u.id
+                          ? "bg-navy"
+                          : "border border-line bg-card"
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-bold ${
+                          logFilterUserId === u.id ? "text-white" : "text-ink"
+                        }`}
+                        numberOfLines={1}
+                      >
+                        {u.name || u.email || u.id.slice(0, 8)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+                <SystemLogsTab
+                  crashes={crashReports}
+                  crashPage={crashReportPage}
+                  crashTotal={crashReportTotal}
+                  crashTotalPages={crashReportTotalPages}
+                  onLoadCrashes={(p) =>
+                    void loadCrashReports(p, logFilterUserId ?? undefined)
+                  }
+                  onDeleteCrash={handleDeleteCrashReport}
+                  logs={appLogs}
+                  logPage={appLogPage}
+                  logTotal={appLogTotal}
+                  logTotalPages={appLogTotalPages}
+                  onLoadLogs={(p) => void loadAppLogs(p)}
+                  onDeleteLog={handleDeleteAppLog}
+                  canDelete={canDelete}
+                />
+              </View>
             ) : null}
           </Sub>
         );
@@ -1774,9 +2037,9 @@ function AdminConsole() {
             className="h-9 w-9 items-center justify-center rounded-full border border-line"
           >
             {loading ? (
-              <ActivityIndicator size="small" color={accent} />
+              <ActivityIndicator size="small" color="#1e3a8a" />
             ) : (
-              <Feather name="refresh-cw" size={13} color={accent} />
+              <Feather name="refresh-cw" size={13} color="#1e3a8a" />
             )}
           </Pressable>
         </View>
@@ -2009,11 +2272,10 @@ function DashboardTab({
   analytics: AdminAnalytics | null;
   onOpenOrders: () => void;
 }) {
-  const accent = useAccentColor();
   if (!stats) {
     return (
       <View className="flex-1 items-center justify-center p-6">
-        <ActivityIndicator size="large" color={accent} />
+        <ActivityIndicator size="large" color="#1e3a8a" />
       </View>
     );
   }
@@ -2120,7 +2382,7 @@ function DashboardTab({
                   style={{
                     flex: 1,
                     height: Math.max((d.count / max) * 110, 2),
-                    backgroundColor: accent,
+                    backgroundColor: "#1e3a8a",
                     marginHorizontal: 1,
                   }}
                 />
@@ -2554,7 +2816,6 @@ function ProductsTab({
 // Remote Controller) so staff filing a new project on the app picks from the
 // same buckets the public /projects page filters on (wheeled / smart / drone).
 import { PROJECT_CATEGORIES } from "../config/project-catalog";
-import { useAccentColor } from "../theme/accent";
 
 function ProjectTab({
   title,
@@ -2568,7 +2829,7 @@ function ProjectTab({
   canDelete,
   onDelete,
   onToggleActive,
-  saveSaving,
+  saveSaving: _saveSaving,
 }: {
   title: string;
   products: AdminProduct[];
@@ -3545,7 +3806,6 @@ function ProductEditor({
 }) {
   // 2026-11-14: full-size preview of an imported photo. Imported images are
   // 64–80px thumbnails; staff could not tell a correct model from a wrong one.
-  const accent = useAccentColor();
   const [imagePreview, setImagePreview] = useState<{
     uri: string;
     label: string;
@@ -4037,7 +4297,7 @@ function ProductEditor({
             <Switch
               value={product.active}
               onValueChange={(active) => patch({ active })}
-              trackColor={{ true: accent, false: "#e2e8f0" }}
+              trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
             />
           </View>
 
@@ -4277,7 +4537,6 @@ function ServiceEditor({
   categoryOptions: string[];
   saving?: boolean;
 }) {
-  const accent = useAccentColor();
   function patch(patchPart: Partial<AdminService>) {
     onChange({ ...service, ...patchPart });
   }
@@ -4365,7 +4624,7 @@ function ServiceEditor({
           <Switch
             value={service.active}
             onValueChange={(active) => patch({ active })}
-            trackColor={{ true: accent, false: "#e2e8f0" }}
+            trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
           />
         </View>
         <View className="flex-row gap-3">
@@ -4829,8 +5088,8 @@ function UsersSection({
   total,
   page,
   totalPages,
-  query,
-  onQueryChange,
+  query: _query,
+  onQueryChange: _onQueryChange,
   onApply,
   onPage,
   canDelete,
@@ -4838,7 +5097,7 @@ function UsersSection({
   onToggleRole,
   onToggleTier,
   onDeleteUser,
-  currentUserId,
+  currentUserId: _currentUserId,
 }: {
   users: AdminUser[];
   total: number;
@@ -4856,9 +5115,7 @@ function UsersSection({
   currentUserId: string;
 }) {
   // Section state
-  const [expandedUsers, setExpandedUsers] = useState<Record<string, boolean>>(
-    {},
-  );
+  const navigation = useNavigation<any>();
   const [userDirSearch, setUserDirSearch] = useState("");
 
   // Filter users into categories
@@ -4905,10 +5162,39 @@ function UsersSection({
             <Text className="font-display text-2xl font-bold tracking-tight text-ink">
               Users ({total})
             </Text>
-            <Text className="mb-2 mt-1 text-[11px] font-semibold text-muted">
-              Select a user to shortlist and view their preferences, devices,
-              robot profiles and logs.
+            <Text className="mb-2 mt-1 text-[11px] font-black uppercase tracking-wide text-navy">
+              Shortlist a user
             </Text>
+            <Text className="mb-2 text-[11px] font-semibold text-muted">
+              Tap a user below to open their preferences, devices, robot
+              profiles and logs.
+            </Text>
+            {/* Shortlist picker: tap a user chip to open their detail page. */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="mb-3"
+              contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+            >
+              {filteredUsers.slice(0, 20).map((u) => (
+                <Pressable
+                  key={`chip-${u.id}`}
+                  onPress={() =>
+                    navigation.push("AdminUserDetail", { userId: u.id })
+                  }
+                  className="flex-row items-center gap-2 rounded-2xl border border-navy bg-navy px-3 py-2"
+                >
+                  <View className="h-6 w-6 items-center justify-center rounded-full bg-white/20">
+                    <Text className="text-[10px] font-black text-white">
+                      {(u.name || u.email || "?").charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text className="text-[11px] font-bold text-white" numberOfLines={1}>
+                    {u.name || u.email || u.id.slice(0, 8)}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
             <View className="mb-3 flex-row gap-2">{renderUserDirHeader()}</View>
           </View>
         }
@@ -4924,12 +5210,19 @@ function UsersSection({
         }
         renderItem={({ item }) => (
           <View className="mb-3 rounded-xl border border-line bg-card p-4">
-            <Text
-              numberOfLines={2}
-              className="font-display text-sm font-bold text-ink"
+            <Pressable
+              onPress={() =>
+                navigation.push("AdminUserDetail", { userId: item.id })
+              }
+              className="self-start"
             >
-              {item.name || "—"}
-            </Text>
+              <Text
+                numberOfLines={2}
+                className="font-display text-sm font-bold text-ink"
+              >
+                {item.name || "—"}
+              </Text>
+            </Pressable>
             {/* 2026-11-14: emails have no spaces to wrap at, so a long address
                 used to run out past the card edge instead of truncating.
                 2026-12-10: the row is now conditional - accounts without an
@@ -5012,34 +5305,32 @@ function UsersSection({
                   </Text>
                 </Pressable>
               ) : null}
+              {canDelete ? (
+                <Pressable
+                  onPress={async () => {
+                    const r = await queueFactoryReset(
+                      "user_devices",
+                      item.id,
+                      "admin queued factory reset",
+                    );
+                    if (r.ok) {
+                      Alert.alert(
+                        "Queued",
+                        "Factory reset will run on next device connect.",
+                      );
+                    } else {
+                      Alert.alert("Failed", r.offline ? "Offline" : "Error");
+                    }
+                  }}
+                  accessibilityRole="button"
+                  className="rounded-full border border-amber-200 px-3 py-1"
+                >
+                  <Text className="text-[11px] font-bold text-amber-700">
+                    Queue factory reset
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
-            <Pressable
-              onPress={() =>
-                setExpandedUsers((prev) => ({
-                  ...prev,
-                  [item.id]: !prev[item.id],
-                }))
-              }
-              className="mt-2 self-start rounded-full border border-line px-3 py-1"
-            >
-              <Text className="text-[11px] font-bold text-navy">
-                {expandedUsers[item.id] ? "Hide projects" : "Show projects"}
-              </Text>
-            </Pressable>
-            {expandedUsers[item.id] && (
-              <View className="mt-3">
-                <UserProjectProfileManager
-                  userId={item.id}
-                  email={item.email}
-                  canDelete={canDelete}
-                />
-                <UserRobotSettingsManager
-                  userId={item.id}
-                  email={item.email}
-                  canDelete={canDelete}
-                />
-              </View>
-            )}
           </View>
         )}
       />
@@ -5120,7 +5411,7 @@ function ContentTab({
   onSave,
   saved,
   saving,
-  canDelete,
+  canDelete: _canDelete,
 }: {
   siteContent: { id: number; home_title: string; home_body: string } | null;
   contentTitle: string;
@@ -5132,8 +5423,6 @@ function ContentTab({
   saving: boolean;
   canDelete: boolean;
 }) {
-  const inputClass =
-    "rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink";
   return (
     <ScrollView
       className="flex-1"
@@ -5267,14 +5556,6 @@ function LearningTab({
   );
 }
 
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
-
 function formatNPR(amount: number): string {
   return `NPR ${amount.toLocaleString("en-IN")}`;
 }
@@ -5330,7 +5611,6 @@ function JournalTab({
   onCancel: () => void;
   saving: boolean;
 }) {
-  const accent = useAccentColor();
   const [preview, setPreview] = useState<AdminJournalPost | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   React.useEffect(() => {
@@ -5422,7 +5702,7 @@ function JournalTab({
               <Switch
                 value={active}
                 onValueChange={onActiveChange}
-                trackColor={{ true: accent, false: "#e2e8f0" }}
+                trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
               />
             </View>
             <TextInput
@@ -5527,11 +5807,10 @@ function FinanceTab({
   stats: DashboardStats | null;
   orders: AdminOrder[];
 }) {
-  const accent = useAccentColor();
   if (!stats) {
     return (
       <View className="flex-1 items-center justify-center p-6">
-        <ActivityIndicator size="large" color={accent} />
+        <ActivityIndicator size="large" color="#1e3a8a" />
       </View>
     );
   }
@@ -5801,6 +6080,7 @@ function ActivityTab({
 // Each tab uses edit-button pattern: content is read-only by default;
 // tap "Edit" to make fields editable, tap again or "Done" to lock.
 // Mirrors the website's AdminLogsHub: activity, profiles, diagnostics.
+
 function LogsTab({
   crashes,
   crashPage,
@@ -5994,12 +6274,122 @@ function SystemLogsTab({
   onDeleteLog: (row: AdminAppLog) => void;
   canDelete: boolean;
 }) {
-  const accent = useAccentColor();
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedCrashes, setSelectedCrashes] = useState<Set<string>>(
+    new Set(),
+  );
+  const [selectedLogs, setSelectedLogs] = useState<Set<string>>(new Set());
+
+  const toggleCrash = (id: string) => {
+    setSelectedCrashes((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const toggleLog = (id: string) => {
+    setSelectedLogs((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const totalSelected = selectedCrashes.size + selectedLogs.size;
+
+  async function deleteSelected() {
+    if (totalSelected === 0) return;
+    try {
+      for (const id of selectedCrashes) await deleteDeviceCrashReport(id);
+      for (const id of selectedLogs) await deleteAppLog(id);
+      setSelectedCrashes(new Set());
+      setSelectedLogs(new Set());
+      setSelectMode(false);
+      onLoadCrashes(crashPage);
+      onLoadLogs(logPage);
+    } catch (e) {
+      Alert.alert(
+        "Could not delete",
+        e instanceof Error ? e.message : "Please try again.",
+      );
+    }
+  }
+
   return (
     <ScrollView
       className="flex-1"
       contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
     >
+      {canDelete && (crashes.length > 0 || logs.length > 0) && (
+        <View className="mb-3 flex-row items-center gap-2">
+          <Pressable
+            onPress={() => {
+              setSelectMode((v) => !v);
+              if (selectMode) {
+                setSelectedCrashes(new Set());
+                setSelectedLogs(new Set());
+              }
+            }}
+            className="rounded-lg border border-line px-3 py-1.5"
+          >
+            <Text className="text-[11px] font-bold text-ink">
+              {selectMode ? "Done" : "Select"}
+            </Text>
+          </Pressable>
+          {selectMode && (
+            <>
+              <Pressable
+                onPress={() => {
+                  if (selectedCrashes.size === crashes.length &&
+                    selectedLogs.size === logs.length) {
+                    setSelectedCrashes(new Set());
+                    setSelectedLogs(new Set());
+                  } else {
+                    setSelectedCrashes(new Set(crashes.map((r) => r.id)));
+                    setSelectedLogs(new Set(logs.map((r) => r.id)));
+                  }
+                }}
+                className="rounded-lg border border-line px-3 py-1.5"
+              >
+                <Text className="text-[11px] font-bold text-ink">
+                  {selectedCrashes.size === crashes.length &&
+                  selectedLogs.size === logs.length
+                    ? "Clear all"
+                    : "Select all"}
+                </Text>
+              </Pressable>
+              <Text className="text-[11px] text-muted">
+                {totalSelected} selected
+              </Text>
+              <Pressable
+                onPress={() => {
+                  if (totalSelected === 0) return;
+                  Alert.alert(
+                    "Delete selected logs?",
+                    `Remove ${totalSelected} selected log(s). This cannot be undone.`,
+                    [
+                      { text: "Cancel", style: "cancel" },
+                      {
+                        text: "Delete",
+                        style: "destructive",
+                        onPress: () => void deleteSelected(),
+                      },
+                    ],
+                  );
+                }}
+                disabled={totalSelected === 0}
+                className="ml-auto rounded-lg bg-red-600 px-3 py-1.5 disabled:opacity-40"
+              >
+                <Text className="text-[10px] font-black text-white">
+                  Delete selected
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
+
       <Text className="mb-1 text-base font-black text-ink">
         Car crash / restart reports
       </Text>
@@ -6022,6 +6412,16 @@ function SystemLogsTab({
               className="mb-2 rounded-xl border border-line bg-card px-4 py-3"
             >
               <View className="flex-row items-center gap-2">
+                {selectMode && (
+                  <Pressable
+                    onPress={() => toggleCrash(row.id)}
+                    className="mr-2 h-6 w-6 items-center justify-center rounded border border-line"
+                  >
+                    {selectedCrashes.has(row.id) ? (
+                      <Feather name="check" size={14} color="#1e3a8a" />
+                    ) : null}
+                  </Pressable>
+                )}
                 <View
                   className={`rounded px-1.5 py-0.5 ${
                     row.hasCrash ? "bg-red-100" : "bg-slate-200"
@@ -6065,7 +6465,7 @@ function SystemLogsTab({
                 boot #{row.bootCount ?? "?"} · {row.connectionMethod} ·{" "}
                 {new Date(row.reportedAt).toLocaleString()}
               </Text>
-              {canDelete && (
+              {!selectMode && canDelete && (
                 <View className="mt-2 flex-row gap-2">
                   <AdminAction
                     onPress={() => onDeleteCrash(row)}
@@ -6110,10 +6510,20 @@ function SystemLogsTab({
                     ? "#dc2626"
                     : row.level === "warn"
                       ? "#d97706"
-                      : accent,
+                      : "#1e3a8a",
               }}
             >
               <View className="flex-row items-center gap-2">
+                {selectMode && (
+                  <Pressable
+                    onPress={() => toggleLog(row.id)}
+                    className="mr-2 h-6 w-6 items-center justify-center rounded border border-line"
+                  >
+                    {selectedLogs.has(row.id) ? (
+                      <Feather name="check" size={14} color="#1e3a8a" />
+                    ) : null}
+                  </Pressable>
+                )}
                 <Text className="font-mono text-xs uppercase text-muted">
                   {row.level}
                 </Text>
@@ -6135,7 +6545,7 @@ function SystemLogsTab({
               <Text className="mt-0.5 text-xs text-muted">
                 {new Date(row.createdAt).toLocaleString()}
               </Text>
-              {canDelete && (
+              {!selectMode && canDelete && (
                 <View className="mt-2 flex-row gap-2">
                   <AdminAction
                     onPress={() => onDeleteLog(row)}
@@ -6155,103 +6565,41 @@ function SystemLogsTab({
           />
         </>
       )}
-    </ScrollView>
-  );
-}
 
-// U-R4 (2026-11-09): "User Logs" — the per-user audit log written by the app
-// (user_activity_log). Same data the website's AdminUserLogs panel renders,
-// read here with the signed-in admin session; staff can read, admins delete.
-function UserLogsTab({
-  logs,
-  page,
-  total,
-  totalPages,
-  onPage,
-  canDelete,
-  onDelete,
-}: {
-  logs: AdminUserLog[];
-  page: number;
-  total: number;
-  totalPages: number;
-  onPage: (page: number) => void;
-  canDelete: boolean;
-  onDelete: (row: AdminUserLog) => void;
-}) {
-  return (
-    <ScrollView
-      className="flex-1"
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-    >
-      <Text className="mb-1 text-base font-black text-ink">
-        User activity log
-      </Text>
+      <Text className="mb-1 mt-5 text-base font-black text-ink">Device logs</Text>
       <Text className="mb-3 text-xs text-muted">
-        Per-user audit entries written by the app, newest first.
+        Boot, usage and health events from connected devices, newest first.
       </Text>
-      {logs.length === 0 ? (
-        <View className="items-center py-8">
-          <Feather name="activity" size={32} color="#cbd5e1" />
-          <Text className="mt-3 text-sm text-muted">
-            No user activity logged yet.
-          </Text>
-        </View>
-      ) : (
-        <>
-          {logs.map((row) => (
-            <View
-              key={row.id}
-              className="mb-2 rounded-xl border border-line bg-card px-4 py-3"
-            >
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Text className="font-mono text-xs text-muted">
-                  {row.action || "(no action)"}
-                </Text>
-                {row.entityType ? (
-                  <Text className="text-xs text-muted">{row.entityType}</Text>
-                ) : null}
-                <Text className="ml-auto text-xs text-muted">
-                  {new Date(row.createdAt).toLocaleString()}
-                </Text>
-              </View>
-              {row.userId ? (
-                <Text className="mt-0.5 font-mono text-[10px] text-muted">
-                  user {row.userId.slice(0, 8)}…
-                </Text>
-              ) : null}
-              {Object.keys(row.details).length > 0 && (
-                <Text className="mt-1 break-words text-xs text-muted">
-                  {JSON.stringify(row.details)}
-                </Text>
-              )}
-              {canDelete && (
-                <View className="mt-2 flex-row gap-2">
-                  <AdminAction
-                    onPress={() => onDelete(row)}
-                    label="Delete"
-                    tone="red"
-                  />
-                </View>
-              )}
-            </View>
-          ))}
-          <PagePager
-            page={page}
-            totalPages={totalPages}
-            onPage={onPage}
-            label="entry"
-            totalItems={total}
-          />
-        </>
-      )}
+      <DeviceLogsList />
     </ScrollView>
   );
 }
-
-// U-R4 (2026-11-09): "Profile Entries" — per-user car/project profiles
-// (user_profile_entries joined to profile_entry_types). Mirrors the website's
-// AdminProfileEntries panel.
+function DeviceLogsList() {
+  const [rows, setRows] = useState<{ level: string; message: string; createdAt: number }[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void (async () => {
+      const res = await fetchDeviceLogs();
+      setRows(res.rows.map((r) => ({ level: r.level, message: r.message, createdAt: r.createdAt })));
+      setLoaded(true);
+    })();
+  }, []);
+  if (!loaded) return <Text className="text-xs text-muted">Loading…</Text>;
+  if (rows.length === 0) {
+    return <Text className="py-4 text-center text-sm text-muted">No device logs yet.</Text>;
+  }
+  return (
+    <>
+      {rows.map((r, i) => (
+        <View key={i} className="mb-2 rounded-xl border border-line bg-card px-4 py-3">
+          <Text className="text-xs font-bold uppercase text-muted">{r.level}</Text>
+          <Text className="mt-0.5 text-sm text-ink">{r.message}</Text>
+          <Text className="mt-1 text-xs text-muted">{new Date(r.createdAt).toLocaleString()}</Text>
+        </View>
+      ))}
+    </>
+  );
+}
 function ProfileEntriesTab({
   entries,
   types,
@@ -6259,8 +6607,8 @@ function ProfileEntriesTab({
   total,
   totalPages,
   onPage,
-  canDelete,
-  onDelete,
+  canDelete: _canDelete,
+  onDelete: _onDelete,
 }: {
   entries: AdminProfileEntry[];
   types: AdminProfileEntryType[];
@@ -6271,10 +6619,10 @@ function ProfileEntriesTab({
   canDelete: boolean;
   onDelete: (row: AdminProfileEntry) => void;
 }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [newTitle, setNewTitle] = useState<string>("");
-  const [newTypeName, setNewTypeName] = useState<string>("");
-  const [newBody, setNewBody] = useState<Record<string, unknown>>({});
+  const [_isEditing, setIsEditing] = useState(false);
+  const [_newTitle, _setNewTitle] = useState<string>("");
+  const [_newTypeName, _setNewTypeName] = useState<string>("");
+  const [_newBody, _setNewBody] = useState<Record<string, unknown>>({});
 
   return (
     <ScrollView
@@ -6525,7 +6873,7 @@ function MessagesTab({
 function SettingsTab({
   company,
   setCompany,
-  canDelete,
+  canDelete: _canDelete,
   section,
   onSectionChange,
   onCompanySaved,
@@ -6881,7 +7229,6 @@ function TrainingProgramsManager({
   inputClass: string;
   onEditingChange: (v: boolean) => void;
 }) {
-  const accent = useAccentColor();
   const [editing, setEditing] = useState<AdminTrainingProgram | null>(null);
   const [preview, setPreview] = useState<AdminTrainingProgram | null>(null);
   useEffect(() => {
@@ -6980,7 +7327,7 @@ function TrainingProgramsManager({
             <Switch
               value={editing.active}
               onValueChange={(active) => patch({ active })}
-              trackColor={{ true: accent, false: "#e2e8f0" }}
+              trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
             />
           </View>
           <View className="flex-row gap-2">
@@ -7131,7 +7478,6 @@ function PilotCostManager({
   inputClass: string;
   onEditingChange: (v: boolean) => void;
 }) {
-  const accent = useAccentColor();
   const [editing, setEditing] = useState<AdminPilotCostLine | null>(null);
   const [preview, setPreview] = useState<AdminPilotCostLine | null>(null);
   useEffect(() => {
@@ -7201,7 +7547,7 @@ function PilotCostManager({
             <Switch
               value={editing.active}
               onValueChange={(active) => patch({ active })}
-              trackColor={{ true: accent, false: "#e2e8f0" }}
+              trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
             />
           </View>
           <View className="flex-row gap-2">
@@ -7347,7 +7693,6 @@ function CurriculumManager({
   inputClass: string;
   onEditingChange: (v: boolean) => void;
 }) {
-  const accent = useAccentColor();
   const [editing, setEditing] = useState<AdminCurriculumHighlight | null>(null);
   const [preview, setPreview] = useState<AdminCurriculumHighlight | null>(null);
   useEffect(() => {
@@ -7414,7 +7759,7 @@ function CurriculumManager({
             <Switch
               value={editing.active}
               onValueChange={(active) => patch({ active })}
-              trackColor={{ true: accent, false: "#e2e8f0" }}
+              trackColor={{ true: "#1e3a8a", false: "#e2e8f0" }}
             />
           </View>
           <View className="flex-row gap-2">

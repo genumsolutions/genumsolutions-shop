@@ -182,6 +182,24 @@ export async function fetchDeviceLogs(deviceId?: string): Promise<{ rows: Device
   }
 }
 
+// ---------- REQ_STATE merge (admin_overrides > control_profiles > defaults) ----------
+export function mergeReqState(
+  defaults: Record<string, unknown>,
+  profile: ControlProfile | null,
+  overrides: AdminOverride[],
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...defaults };
+  if (profile?.settings) {
+    Object.assign(merged, profile.settings);
+  }
+  for (const o of overrides || []) {
+    const json = o.overrideJson || {};
+    if (json.active === false) continue;
+    Object.assign(merged, json);
+  }
+  return merged;
+}
+
 // ---------- admin_overrides ----------
 export type AdminOverride = {
   id?: string;
@@ -234,6 +252,50 @@ export async function saveAdminOverride(override: Omit<AdminOverride, "id" | "cr
       override_json: override.overrideJson,
       reason: override.reason,
     });
+    if (error) return { ok: false };
+    return { ok: true };
+  } catch {
+    return { ok: false, offline: true };
+  }
+}
+// ---------- factory reset relay helpers ----------
+
+export const FACTORY_DEFAULT_SETTINGS: Record<string, unknown> = {
+  speed: 100,
+  max_speed: 250,
+  steering: 35,
+  max_steering: 60,
+  remember_last: false,
+  trim: 0,
+  webpage: false,
+  theme: "A",
+  ramp: true,
+  default_mode: "2WD1M",
+};
+
+export async function resetControlProfileToDefaults(profileKey: string): Promise<{ ok: boolean; offline?: boolean }> {
+  return saveControlProfile(profileKey, { ...FACTORY_DEFAULT_SETTINGS });
+}
+
+export async function queueFactoryReset(targetTable: string, targetId: string, reason: string = "admin queued"): Promise<{ ok: boolean; offline?: boolean }> {
+  return saveAdminOverride({
+    targetTable,
+    targetId,
+    overrideJson: { pending_factory_reset: true },
+    reason,
+  });
+}
+
+export async function clearPendingFactoryReset(targetTable: string, targetId: string): Promise<{ ok: boolean; offline?: boolean }> {
+  try {
+    const userId = await currentUserId();
+    if (!userId) return { ok: false, offline: true };
+    const { error } = await supabase
+      .from("admin_overrides")
+      .delete()
+      .eq("target_table", targetTable)
+      .eq("target_id", targetId)
+      .contains("override_json", { pending_factory_reset: true });
     if (error) return { ok: false };
     return { ok: true };
   } catch {

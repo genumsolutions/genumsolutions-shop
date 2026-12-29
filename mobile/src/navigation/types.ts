@@ -31,6 +31,7 @@ export type RootStackParamList = {
   Contact: undefined;
   About: undefined;
   Admin: undefined;
+  AdminUserDetail: { userId: string };
   Journal: undefined;
   Printing: undefined;
   OpenTools: undefined;
