@@ -45,11 +45,11 @@ describe("car labels are one consistent style (owner 2026-10-01)", () => {
     expect([...cars].sort()).toEqual([
       "2-Wheel Drive",
       "4-Wheel Drive",
+      "Gesture Car",
       "Line Follower",
       "Obstacle Avoider",
       "RF Car",
       "Self-Balancing",
-      "Website Car",
     ]);
   });
 
@@ -60,14 +60,12 @@ describe("car labels are one consistent style (owner 2026-10-01)", () => {
 });
 
 describe("planned modes (owner 2026-10-01)", () => {
-  it("flags exactly the six modes with no firmware behind them", () => {
+  it("flags exactly the four modes with no firmware behind them", () => {
     expect([...PLANNED_MODE_IDS].sort()).toEqual([
+      "gstr-cntrl",
       "obstacle-ir",
-      "obstacle-us",
       "path-follow",
       "rf-manual",
-      "website-client",
-      "website-server",
     ]);
   });
 
@@ -121,7 +119,8 @@ describe("isCarModeBuilt badges the six planned modes", () => {
     // carModeService overlays is_planned from robo_car_modes_flags, so the
     // same predicate has to work on a row that never passed through the
     // bundled catalogue.
-    expect(isCarModeBuilt({ id: "obstacle-us", isPlanned: true })).toBe(false);
+    expect(isCarModeBuilt({ id: "gstr-cntrl", isPlanned: true })).toBe(false);
+    expect(isCarModeBuilt({ id: "obstacle-us" })).toBe(true);
     expect(isCarModeBuilt({ id: "4wd4m", isPlanned: false })).toBe(true);
   });
 
@@ -177,8 +176,8 @@ describe("planned modes are labelled, never gated (R-10)", () => {
 });
 
 describe("the planned flag is not a protocol change", () => {
-  it("still exposes exactly 9 modes", () => {
-    expect(LOCAL_CAR_MODES).toHaveLength(9);
+  it("still exposes exactly 8 modes", () => {
+    expect(LOCAL_CAR_MODES).toHaveLength(8);
   });
 
   it("leaves the firmware cycle order untouched", () => {
@@ -186,14 +185,13 @@ describe("the planned flag is not a protocol change", () => {
     // mode must never renumber it.
     const expected = {
       "4wd4m": 0,
-      "website-server": 1,
       "path-follow": 2,
       "obstacle-us": 3,
       "obstacle-ir": 4,
       "rf-manual": 5,
       "self-balancing": 6,
-      "website-client": 7,
       "2wd1m": 8,
+      "gstr-cntrl": 9,
     };
     for (const m of LOCAL_CAR_MODES) {
       expect(m.deviceIndex, `${m.id} deviceIndex`).toBe(expected[m.id]);
@@ -208,9 +206,8 @@ describe("the planned flag is not a protocol change", () => {
       "AUTO",
       "OBS_US",
       "OBS_IR",
-      "ESP_CLI",
-      "ESP_SER",
       "PATH",
+      "GSTR_CNTRL",
       "MAN",
     ]);
     for (const t of tokens) expect(isModeToken(t)).toBe(true);

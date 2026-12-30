@@ -17,17 +17,16 @@ import {
 } from "../config/roboCarCatalog";
 
 describe("TOKEN_TO_MODE_ID", () => {
-  it("maps all 9 firmware tokens to a CarModeId", () => {
+  it("maps the live firmware tokens to a CarModeId", () => {
     const tokens = [
       "BT",
-      "ESP_SER",
       "PATH",
       "OBS_US",
       "OBS_IR",
       "MAN",
       "AUTO",
-      "ESP_CLI",
       "2WD1M",
+      "GSTR_CNTRL",
     ];
     for (const t of tokens) {
       expect(TOKEN_TO_MODE_ID[t]).toBeDefined();
@@ -38,9 +37,6 @@ describe("TOKEN_TO_MODE_ID", () => {
     expect(TOKEN_TO_MODE_ID["BT"]).toBe("4wd4m");
   });
 
-  it("maps ESP_SER to website-server", () => {
-    expect(TOKEN_TO_MODE_ID["ESP_SER"]).toBe("website-server");
-  });
 });
 
 describe("MODE_NAMES", () => {
@@ -60,8 +56,8 @@ describe("MODE_NAMES", () => {
 });
 
 describe("LOCAL_CAR_MODES", () => {
-  it("exposes exactly 9 modes", () => {
-    expect(LOCAL_CAR_MODES).toHaveLength(9);
+  it("exposes exactly 8 modes", () => {
+    expect(LOCAL_CAR_MODES).toHaveLength(8);
   });
 
   it("every mode has a unique id", () => {
@@ -82,19 +78,13 @@ describe("LOCAL_CAR_MODES", () => {
     expect(fourWd?.transport).not.toContain("ble");
   });
 
-  it("every mode has a deviceIndex in 0..8", () => {
+  it("every mode has a deviceIndex in the firmware cycle", () => {
     const idxs = LOCAL_CAR_MODES.map((m) => m.deviceIndex);
-    expect(idxs.sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(idxs.sort((a, b) => a - b)).toEqual([0, 2, 3, 4, 5, 6, 8, 9]);
   });
 });
 
 describe("resolveModeByToken", () => {
-  it("resolves ESP_SER to website-server", () => {
-    const m = resolveModeByToken("ESP_SER");
-    expect(m).toBeDefined();
-    expect(m!.id).toBe("website-server");
-  });
-
   it("resolves legacy BT to 4wd4m", () => {
     const m = resolveModeByToken("BT");
     expect(m).toBeDefined();
@@ -147,13 +137,13 @@ describe("nextMode", () => {
 });
 
 describe("REMOTE_MODE_ORDER", () => {
-  it("has exactly 9 entries", () => {
-    expect(REMOTE_MODE_ORDER).toHaveLength(9);
+  it("has exactly 10 entries", () => {
+    expect(REMOTE_MODE_ORDER).toHaveLength(10);
   });
 
-  it("starts with 4WD4M and ends with 2WD1M", () => {
+  it("starts with 4WD4M and ends with GSTR_CNTRL", () => {
     expect(REMOTE_MODE_ORDER[0]).toBe("4WD4M");
-    expect(REMOTE_MODE_ORDER[8]).toBe("2WD1M");
+    expect(REMOTE_MODE_ORDER[9]).toBe("GSTR_CNTRL");
   });
 
   it("every entry has a name in MODE_NAMES", () => {
@@ -173,7 +163,8 @@ describe("nextRemoteModeToken", () => {
     expect(nextRemoteModeToken("MAN")).toBe("AUTO");
     expect(nextRemoteModeToken("AUTO")).toBe("ESP_CLI");
     expect(nextRemoteModeToken("ESP_CLI")).toBe("2WD1M");
-    expect(nextRemoteModeToken("2WD1M")).toBe("4WD4M");
+    expect(nextRemoteModeToken("2WD1M")).toBe("GSTR_CNTRL");
+    expect(nextRemoteModeToken("GSTR_CNTRL")).toBe("4WD4M");
   });
 
   it("is case-insensitive", () => {
@@ -211,8 +202,12 @@ describe("nextCyclableToken (U-113 P1 — the GONE-aware rotate cycle)", () => {
     expect(nextCyclableToken("AUTO", (t) => GONE_ON_4WD4M.has(t))).toBe(
       "2WD1M",
     );
-    // 2WD1M wraps past BOTH gone tokens back to 4WD4M.
+    // 2WD1M advances to GSTR_CNTRL (not marked GONE by this predicate).
     expect(nextCyclableToken("2WD1M", (t) => GONE_ON_4WD4M.has(t))).toBe(
+      "GSTR_CNTRL",
+    );
+    // GSTR_CNTRL wraps back to 4WD4M.
+    expect(nextCyclableToken("GSTR_CNTRL", (t) => GONE_ON_4WD4M.has(t))).toBe(
       "4WD4M",
     );
   });
